@@ -1,66 +1,71 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { api, ApiError } from '../api';
-import { AuthLayout, AvisoLento, Campo, CampoClave, useLento } from '../components/ui';
+// Crear cuenta (Joaquín, FrontEndRebinLogin).
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { AuthLayout, AvisoLento, Campo, CampoClave, detallesDe, useLento } from '../components/AuthUI'
+import { ErrorApi } from '../services/api'
+import { recordarContrasenaPendiente, registrar } from '../services/auth'
 
-type Campos = { nombre_usuario?: string; correo_electronico?: string; contrasena?: string };
+type Campos = { nombre_usuario?: string; correo_electronico?: string; contrasena?: string }
 
 // Mismas reglas que valida la API (así el error aparece antes de enviar).
 function validar(nombre: string, correo: string, clave: string): Campos {
-  const f: Campos = {};
-  if (nombre.length < 3) f.nombre_usuario = 'Mínimo 3 caracteres';
-  else if (nombre.length > 50) f.nombre_usuario = 'Máximo 50 caracteres';
-  else if (!/^[\p{L}\p{N}_.-]+$/u.test(nombre)) f.nombre_usuario = 'Solo letras, números, punto, guion y guion bajo';
-  if (!/^\S+@\S+\.\S+$/.test(correo)) f.correo_electronico = 'Escribe un correo válido';
-  if (clave.length < 8) f.contrasena = 'La contraseña debe tener al menos 8 caracteres';
-  else if (clave.length > 128) f.contrasena = 'La contraseña es demasiado larga';
-  return f;
+  const f: Campos = {}
+  if (nombre.length < 3) f.nombre_usuario = 'Mínimo 3 caracteres'
+  else if (nombre.length > 50) f.nombre_usuario = 'Máximo 50 caracteres'
+  else if (!/^[\p{L}\p{N}_.-]+$/u.test(nombre)) f.nombre_usuario = 'Solo letras, números, punto, guion y guion bajo'
+  if (!/^\S+@\S+\.\S+$/.test(correo)) f.correo_electronico = 'Escribe un correo válido'
+  if (clave.length < 8) f.contrasena = 'La contraseña debe tener al menos 8 caracteres'
+  else if (clave.length > 128) f.contrasena = 'La contraseña es demasiado larga'
+  return f
 }
 
-export default function Registro() {
-  const navigate = useNavigate();
-  const [nombre, setNombre] = useState('');
-  const [correo, setCorreo] = useState('');
-  const [clave, setClave] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [campos, setCampos] = useState<Campos>({});
-  const lento = useLento(enviando);
+export function Registro() {
+  const navigate = useNavigate()
+  const [nombre, setNombre] = useState('')
+  const [correo, setCorreo] = useState('')
+  const [clave, setClave] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [campos, setCampos] = useState<Campos>({})
+  const lento = useLento(enviando)
 
   async function enviar(e: FormEvent) {
-    e.preventDefault();
-    if (enviando) return;
-    const faltas = validar(nombre.trim(), correo.trim(), clave);
-    setCampos(faltas);
-    setError(null);
-    if (Object.keys(faltas).length) return;
+    e.preventDefault()
+    if (enviando) return
+    const faltas = validar(nombre.trim(), correo.trim(), clave)
+    setCampos(faltas)
+    setError(null)
+    if (Object.keys(faltas).length) return
 
-    setEnviando(true);
+    setEnviando(true)
     try {
-      const r = await api.registro(nombre.trim(), correo.trim(), clave);
+      const r = await registrar(nombre.trim(), correo.trim(), clave)
+      recordarContrasenaPendiente(r.correo_electronico, clave)
       navigate('/verificar-correo', {
         state: { correo: r.correo_electronico, enviado: r.codigo_enviado, minutos: r.codigo_valido_minutos, espera: r.reenvio_en_segundos },
-      });
+      })
     } catch (err) {
-      if (!(err instanceof ApiError)) {
-        setError('Ocurrió un error inesperado. Inténtalo otra vez.');
+      if (!(err instanceof ErrorApi)) {
+        setError('Ocurrió un error inesperado. Inténtalo otra vez.')
       } else if (err.codigo === 'CORREO_SIN_VERIFICAR') {
-        navigate('/verificar-correo', { state: { correo: correo.trim(), aviso: 'Ese correo ya tiene una cuenta pendiente. Escribe el código que te enviamos o pide uno nuevo.' } });
+        recordarContrasenaPendiente(correo, clave)
+        navigate('/verificar-correo', { state: { correo: correo.trim(), aviso: 'Ese correo ya tiene una cuenta pendiente. Escribe el código que te enviamos o pide uno nuevo.' } })
       } else if (err.codigo === 'CORREO_EN_USO') {
-        setCampos({ correo_electronico: 'Ese correo ya está registrado. Inicia sesión.' });
+        setCampos({ correo_electronico: 'Ese correo ya está registrado. Inicia sesión.' })
       } else if (err.codigo === 'NOMBRE_USUARIO_EN_USO') {
-        setCampos({ nombre_usuario: 'Ese nombre de usuario ya está en uso' });
-      } else if (err.status === 422 && err.detalles) {
+        setCampos({ nombre_usuario: 'Ese nombre de usuario ya está en uso' })
+      } else if (err.estado === 422) {
+        const d = detallesDe(err)
         setCampos({
-          nombre_usuario: err.detalles.nombre_usuario?.[0],
-          correo_electronico: err.detalles.correo_electronico?.[0],
-          contrasena: err.detalles.contrasena?.[0],
-        });
+          nombre_usuario: d.nombre_usuario?.[0],
+          correo_electronico: d.correo_electronico?.[0],
+          contrasena: d.contrasena?.[0],
+        })
       } else {
-        setError(err.message);
+        setError(err.message)
       }
     } finally {
-      setEnviando(false);
+      setEnviando(false)
     }
   }
 
@@ -94,5 +99,5 @@ export default function Registro() {
         </p>
       </form>
     </AuthLayout>
-  );
+  )
 }

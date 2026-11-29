@@ -1,76 +1,84 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { api, ApiError } from '../api';
-import { useAuth } from '../auth';
-import { AuthLayout, AvisoLento, Campo, useLento } from '../components/ui';
+// Verificar el correo con el código de 6 dígitos (Joaquín, FrontEndRebinLogin).
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { AuthLayout, AvisoLento, Campo, CampoClave, useLento } from '../components/AuthUI'
+import { ErrorApi } from '../services/api'
+import { contrasenaRecordada, olvidarContrasenaPendiente, reenviarCodigo, verificarCorreo } from '../services/auth'
 
 interface Estado {
-  correo?: string;
-  enviado?: boolean;
-  minutos?: number;
-  espera?: number;
-  aviso?: string;
+  correo?: string
+  enviado?: boolean
+  minutos?: number
+  espera?: number
+  aviso?: string
 }
 
-export default function Verificar() {
-  const { entrar } = useAuth();
-  const ubicacion = useLocation();
-  const inicial = (ubicacion.state ?? {}) as Estado;
+export function Verificar() {
+  const { abrirSesion } = useAuth()
+  const ubicacion = useLocation()
+  const inicial = (ubicacion.state ?? {}) as Estado
 
-  const [correo, setCorreo] = useState(inicial.correo ?? '');
-  const [codigo, setCodigo] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(inicial.aviso ?? null);
-  const [espera, setEspera] = useState(inicial.espera ?? 0); // segundos para poder reenviar
-  const [reenviando, setReenviando] = useState(false);
-  const lento = useLento(enviando);
+  const [correo, setCorreo] = useState(inicial.correo ?? '')
+  const [codigo, setCodigo] = useState('')
+  // La contraseña de la cuenta: se toma de memoria si viene de crear la cuenta o del login; si no, se pide.
+  const [recordada] = useState(() => contrasenaRecordada(inicial.correo ?? ''))
+  const [clave, setClave] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(inicial.aviso ?? null)
+  const [espera, setEspera] = useState(inicial.espera ?? 0) // segundos para poder reenviar
+  const [reenviando, setReenviando] = useState(false)
+  const lento = useLento(enviando)
 
   useEffect(() => {
-    if (espera <= 0) return;
-    const t = setTimeout(() => setEspera((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [espera]);
+    if (espera <= 0) return
+    const t = setTimeout(() => setEspera((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [espera])
 
-  const correoValido = /^\S+@\S+\.\S+$/.test(correo.trim());
+  const correoValido = /^\S+@\S+\.\S+$/.test(correo.trim())
 
   async function enviar(e: FormEvent) {
-    e.preventDefault();
-    if (enviando) return;
-    setError(null);
-    if (!correoValido) return setError('Escribe el correo con el que te registraste.');
-    if (!/^\d{6}$/.test(codigo)) return setError('El código tiene 6 dígitos.');
+    e.preventDefault()
+    if (enviando) return
+    setError(null)
+    if (!correoValido) return setError('Escribe el correo con el que te registraste.')
+    if (!/^\d{6}$/.test(codigo)) return setError('El código tiene 6 dígitos.')
+    const contrasena = recordada ?? clave
+    if (!contrasena) return setError('Escribe la contraseña con la que creaste la cuenta.')
 
-    setEnviando(true);
+    setEnviando(true)
     try {
-      const { usuario, sesion } = await api.verificarCorreo(correo.trim(), codigo);
-      entrar(usuario, sesion, false); // la ruta pública redirige al inicio de la cuenta
+      // Con la sesión abierta, SoloVisitantes lleva al personal a administrar los puntos y al resto a su cuenta.
+      await abrirSesion(await verificarCorreo(correo.trim(), codigo, contrasena), false)
+      olvidarContrasenaPendiente()
     } catch (err) {
-      if (err instanceof ApiError && err.codigo === 'CORREO_YA_VERIFICADO') {
-        setError('Ese correo ya está verificado. Puedes iniciar sesión.');
+      if (err instanceof ErrorApi && err.codigo === 'CORREO_YA_VERIFICADO') {
+        setError('Ese correo ya está verificado. Puedes iniciar sesión.')
       } else {
-        setError(err instanceof ApiError ? err.message : 'Ocurrió un error inesperado. Inténtalo otra vez.');
+        setError(err instanceof ErrorApi ? err.message : 'Ocurrió un error inesperado. Inténtalo otra vez.')
       }
     } finally {
-      setEnviando(false);
+      setEnviando(false)
     }
   }
 
   async function reenviar() {
-    if (reenviando || espera > 0) return;
-    setError(null);
-    setInfo(null);
-    if (!correoValido) return setError('Escribe el correo con el que te registraste.');
-    setReenviando(true);
+    if (reenviando || espera > 0) return
+    setError(null)
+    setInfo(null)
+    if (!correoValido) return setError('Escribe el correo con el que te registraste.')
+    setReenviando(true)
     try {
-      await api.reenviarCodigo(correo.trim());
-      setCodigo('');
-      setInfo(`Si el correo corresponde a una cuenta pendiente, enviamos un código nuevo a ${correo.trim()}.`);
-      setEspera(60);
+      await reenviarCodigo(correo.trim())
+      setCodigo('')
+      setInfo(`Si el correo corresponde a una cuenta pendiente, enviamos un código nuevo a ${correo.trim()}.`)
+      setEspera(60)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Ocurrió un error inesperado. Inténtalo otra vez.');
+      setError(err instanceof ErrorApi ? err.message : 'Ocurrió un error inesperado. Inténtalo otra vez.')
     } finally {
-      setReenviando(false);
+      setReenviando(false)
     }
   }
 
@@ -109,6 +117,11 @@ export default function Verificar() {
           />
         </Campo>
 
+        {!recordada && (
+          <CampoClave id="clave" etiqueta="Contraseña de tu cuenta" valor={clave} onCambio={setClave}
+            autoComplete="current-password" />
+        )}
+
         {error && <div className="alert" role="alert">{error}</div>}
         {enviando && lento && <AvisoLento />}
 
@@ -116,7 +129,7 @@ export default function Verificar() {
           {enviando ? 'Verificando…' : 'Verificar correo'}
         </button>
         <p className="cambio">
-          <button type="button" className="enlace" onClick={reenviar} disabled={reenviando || espera > 0}>
+          <button type="button" className="enlace-texto" onClick={reenviar} disabled={reenviando || espera > 0}>
             {espera > 0 ? `Reenviar código en ${espera} s` : reenviando ? 'Enviando…' : 'Reenviar código'}
           </button>
           {' · '}
@@ -124,5 +137,5 @@ export default function Verificar() {
         </p>
       </form>
     </AuthLayout>
-  );
+  )
 }

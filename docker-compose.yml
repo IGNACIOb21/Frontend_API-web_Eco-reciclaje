@@ -1,0 +1,12 @@
+# Panel de administración de Rebin en http://localhost:5173
+# La API va en el otro repositorio (API-web_Eco-reciclaje): levántala primero con su docker compose.
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_API_URL: ${REBIN_API_URL:-http://localhost:3000}
+        VITE_API_SIMULADA: ${REBIN_API_SIMULADA:-false}
+    ports:
+      - "5173:80"
+    restart: unless-stopped

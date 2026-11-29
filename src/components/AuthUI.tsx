@@ -1,4 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+// Pantallas de acceso de Joaquín (login, crear cuenta, verificar correo), traídas de FrontEndRebinLogin.
+// Sus estilos están en src/auth/auth.css y solo se aplican dentro de .auth.
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { ErrorApi } from '../services/api';
 
 // Los contenedores y colores de la tabla categorias_residuo. `texto` es el color legible sobre cada fondo.
 const TINTA = '#14231C';
@@ -17,15 +20,11 @@ const CONTENEDOR_DESTINO = 5;
 /** Pantalla dividida: marca a la izquierda, formulario a la derecha. La usan login, registro y verificación. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="login">
+    <div className="auth login">
       <aside className="brand">
         <div className="wordmark">
-          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#1B7A46" />
-            <rect x="7" y="9" width="18" height="4" rx="2" fill="#fff" />
-            <circle cx="16" cy="21" r="3" fill="#fff" />
-          </svg>
-          Rebin
+          <span className="wordmark-logo" aria-hidden="true">♻</span>
+          <span>rebin <small>admin</small></span>
         </div>
         <h2>Recicla, suma puntos y canjéalos por beneficios.</h2>
         <p>Una red de puntos de reciclaje con una sola cuenta: la misma para la app y para este sitio.</p>
@@ -35,7 +34,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <div
               key={c.nombre}
               className={`bin${i === CONTENEDOR_DESTINO ? ' bin-destino' : ''}`}
-              style={{ '--c': c.color, '--t': c.texto, '--h': `${c.alto}%`, '--i': i } as React.CSSProperties}
+              style={{ '--c': c.color, '--t': c.texto, '--h': `${c.alto}%`, '--i': i } as CSSProperties}
             >
               {i === CONTENEDOR_DESTINO && <i className="item" />}
               <span>{c.nombre}</span>
@@ -43,7 +42,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           ))}
         </div>
       </aside>
-      <main className="panel">{children}</main>
+      <main className="auth-panel">{children}</main>
     </div>
   );
 }
@@ -104,3 +103,10 @@ export const AvisoLento = () => (
     El servidor está despertando. La primera vez puede tardar hasta un minuto.
   </div>
 );
+
+/** Mensajes por campo que devuelve la API en un 422: { detalles: { campo: [mensajes] } }. */
+export function detallesDe(err: unknown): Record<string, string[] | undefined> {
+  return err instanceof ErrorApi && err.detalles && typeof err.detalles === 'object'
+    ? (err.detalles as Record<string, string[]>)
+    : {};
+}
