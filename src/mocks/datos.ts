@@ -11,11 +11,11 @@ export const USUARIOS: UsuarioActual[] = [
 ]
 
 export const CATEGORIAS: CategoriaResiduo[] = [
-  { categoria_residuo_id: 1, nombre: 'Plástico', codigo_color: '#E3A133' },
-  { categoria_residuo_id: 2, nombre: 'Papel y cartón', codigo_color: '#2F78C4' },
-  { categoria_residuo_id: 3, nombre: 'Vidrio', codigo_color: '#3D8B5A' },
-  { categoria_residuo_id: 4, nombre: 'Latas', codigo_color: '#8C8C8C' },
-  { categoria_residuo_id: 5, nombre: 'Aceite usado', codigo_color: '#8A4B33' },
+  { categoria_residuo_id: 1, nombre: 'Plástico', codigo: 'plastico', codigo_color: '#E3A133', activo: true },
+  { categoria_residuo_id: 2, nombre: 'Papel y cartón', codigo: 'papel', codigo_color: '#2F78C4', activo: true },
+  { categoria_residuo_id: 3, nombre: 'Vidrio', codigo: 'vidrio', codigo_color: '#3D8B5A', activo: true },
+  { categoria_residuo_id: 4, nombre: 'Latas', codigo: 'latas', codigo_color: '#8C8C8C', activo: true },
+  { categoria_residuo_id: 5, nombre: 'Aceite usado', codigo: 'aceite', codigo_color: '#8A4B33', activo: true },
 ]
 
 export const ENTIDADES: EntidadAdministradora[] = [

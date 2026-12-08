@@ -2,7 +2,7 @@
 // para que el panel avance en paralelo con la API real.
 import { http, HttpResponse, delay } from 'msw'
 import { API_BASE } from '../config'
-import { ESTADOS_OPERATIVOS, type PuntoReciclaje, type UsuarioActual } from '../api/tipos'
+import { ESTADOS_OPERATIVOS, type CategoriaResiduo, type EntidadAdministradora, type PuntoReciclaje, type UsuarioActual } from '../api/tipos'
 import { CATEGORIAS, CONTRASENA_DEMO, ENTIDADES, PUNTOS, USUARIOS } from './datos'
 
 const DURACION_ACCESO_MS = 15 * 60 * 1000
@@ -40,6 +40,17 @@ function usuarioDelToken(request: Request): UsuarioActual | null {
 
 const esPersonal = (u: UsuarioActual) =>
   u.roles.some((r) => ['super_admin', 'administrador', 'admin_entidad', 'operador', 'trabajador'].includes(r))
+
+function soloAdmin(request: Request) {
+  const u = usuarioDelToken(request)
+  if (!u) return errorApi(401, 'TOKEN_INVALIDO', 'Sesión no válida o vencida.')
+  if (!u.roles.some((r) => ['super_admin', 'administrador'].includes(r))) {
+    return errorApi(403, 'SIN_PERMISO', 'No tienes permiso para modificar catálogos.')
+  }
+  return null
+}
+
+const datosCatalogo = (request: Request) => request.json().catch(() => ({})) as Promise<Record<string, string | null>>
 
 function paginar<T>(lista: T[], url: URL) {
   const pagina = Math.max(1, Number(url.searchParams.get('pagina') ?? 1))
@@ -96,6 +107,81 @@ export const handlers = [
     if (!u.roles.includes('super_admin')) return errorApi(403, 'SIN_PERMISO', 'No tienes permiso para ver entidades.')
     return HttpResponse.json(paginar(ENTIDADES, new URL(request.url)))
   }),
+
+  http.post(`${API_BASE}/admin/categorias`, async ({ request }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const datos = await datosCatalogo(request)
+    if (!datos.nombre_categoria || !datos.codigo || !/^#[0-9a-fA-F]{6}$/.test(datos.codigo_color ?? '')) {
+      return errorApi(422, 'DATOS_INVALIDOS', 'Revisa los datos de la categoría.')
+    }
+    if (CATEGORIAS.some((c) => c.codigo === datos.codigo || c.nombre === datos.nombre_categoria)) {
+      return errorApi(409, 'CATALOGO_DUPLICADO', 'Ya existe una categoría con ese código o nombre.')
+    }
+    const registro: CategoriaResiduo = {
+      categoria_residuo_id: Math.max(0, ...CATEGORIAS.map((c) => c.categoria_residuo_id)) + 1,
+      nombre: datos.nombre_categoria, codigo: datos.codigo, codigo_color: datos.codigo_color!,
+      icono: datos.icono, descripcion_categoria: datos.descripcion_categoria,
+      destino_reciclaje: datos.destino_reciclaje, activo: true,
+    }
+    CATEGORIAS.push(registro)
+    return HttpResponse.json({ datos: registro }, { status: 201 })
+  }),
+
+  http.patch(`${API_BASE}/admin/categorias/:id`, async ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const registro = CATEGORIAS.find((c) => c.categoria_residuo_id === Number(params.id))
+    if (!registro) return errorApi(404, 'NO_ENCONTRADO', 'Categoría no encontrada.')
+    const datos = await datosCatalogo(request)
+    if (!datos.nombre_categoria || !datos.codigo || !/^#[0-9a-fA-F]{6}$/.test(datos.codigo_color ?? '')) {
+      return errorApi(422, 'DATOS_INVALIDOS', 'Revisa los datos de la categoría.')
+    }
+    if (CATEGORIAS.some((c) => c !== registro && (c.codigo === datos.codigo || c.nombre === datos.nombre_categoria))) {
+      return errorApi(409, 'CATALOGO_DUPLICADO', 'Ya existe una categoría con ese código o nombre.')
+    }
+    Object.assign(registro, { nombre: datos.nombre_categoria, codigo: datos.codigo, codigo_color: datos.codigo_color,
+      icono: datos.icono, descripcion_categoria: datos.descripcion_categoria, destino_reciclaje: datos.destino_reciclaje })
+    return HttpResponse.json({ datos: registro })
+  }),
+
+  http.post(`${API_BASE}/admin/entidades`, async ({ request }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const datos = await datosCatalogo(request)
+    if (!datos.nombre_entidad || !datos.tipo_entidad) return errorApi(422, 'DATOS_INVALIDOS', 'Revisa los datos de la entidad.')
+    const registro: EntidadAdministradora = {
+      entidad_administradora_id: Math.max(0, ...ENTIDADES.map((e) => e.entidad_administradora_id)) + 1,
+      nombre: datos.nombre_entidad, tipo_entidad: datos.tipo_entidad as EntidadAdministradora['tipo_entidad'],
+      correo_contacto: datos.correo_contacto, activo: true,
+    }
+    ENTIDADES.push(registro)
+    return HttpResponse.json({ datos: registro }, { status: 201 })
+  }),
+
+  http.patch(`${API_BASE}/admin/entidades/:id`, async ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const registro = ENTIDADES.find((e) => e.entidad_administradora_id === Number(params.id))
+    if (!registro) return errorApi(404, 'NO_ENCONTRADO', 'Entidad no encontrada.')
+    const datos = await datosCatalogo(request)
+    if (!datos.nombre_entidad || !datos.tipo_entidad) return errorApi(422, 'DATOS_INVALIDOS', 'Revisa los datos de la entidad.')
+    Object.assign(registro, { nombre: datos.nombre_entidad, tipo_entidad: datos.tipo_entidad, correo_contacto: datos.correo_contacto })
+    return HttpResponse.json({ datos: registro })
+  }),
+
+  ...(['categorias', 'entidades'] as const).flatMap((tipo) =>
+    (['desactivar', 'reactivar'] as const).map((accion) =>
+      http.post(`${API_BASE}/admin/${tipo}/:id/${accion}`, ({ request, params }) => {
+        const error = soloAdmin(request)
+        if (error) return error
+        const registros = tipo === 'categorias' ? CATEGORIAS : ENTIDADES
+        const registro = registros.find((r) => (tipo === 'categorias'
+          ? (r as CategoriaResiduo).categoria_residuo_id : (r as EntidadAdministradora).entidad_administradora_id) === Number(params.id))
+        if (!registro) return errorApi(404, 'NO_ENCONTRADO', 'Registro no encontrado.')
+        registro.activo = accion === 'reactivar'
+        return HttpResponse.json({ datos: registro })
+      }))),
 
   http.get(`${API_BASE}/admin/puntos`, async ({ request }) => {
     await delay(300)

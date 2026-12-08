@@ -183,6 +183,10 @@ legend { font-size: 14px; font-weight: 650; padding: 0 5px; }
 .acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 .texto-error { color: #9b3027 !important; font-size: 14px; min-height: 1em; margin: 12px 0 0; }
 .pista { font-size: 13px; }
+.catalogo-overlay { position: fixed; inset: 0; z-index: 30; background: #12271db5; display: grid; place-items: center; padding: 16px; }
+.catalogo-dialogo { width: min(560px, 100%); max-height: 95vh; overflow: auto; background: var(--blanco); border-radius: 16px; box-shadow: 0 20px 70px #10261b55; }
+.catalogo-dialogo textarea { display: block; width: 100%; min-height: 76px; font: inherit; border: 1px solid var(--borde-campo); border-radius: 8px; padding: 10px; }
+.catalogo-dialogo :is(input, select, textarea):focus-visible { outline: 2px solid #95c99d; outline-offset: 1px; }
 
 @media (max-width: 760px) {
   .fila-titulo { flex-direction: column; align-items: stretch; }

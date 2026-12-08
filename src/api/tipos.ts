@@ -64,6 +64,11 @@ export interface CategoriaResiduo {
   categoria_residuo_id: number
   nombre: string
   codigo_color: string
+  codigo?: string
+  icono?: string | null
+  descripcion_categoria?: string | null
+  destino_reciclaje?: string | null
+  activo?: boolean
 }
 
 export interface EntidadAdministradora {
@@ -71,6 +76,7 @@ export interface EntidadAdministradora {
   nombre: string
   tipo_entidad: TipoEntidad
   activo: boolean
+  correo_contacto?: string | null
 }
 
 export interface PuntoReciclaje {

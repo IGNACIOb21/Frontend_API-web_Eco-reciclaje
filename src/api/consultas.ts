@@ -55,3 +55,21 @@ export function useCambiarEstadoPunto() {
     onSuccess: () => cliente.invalidateQueries({ queryKey: claves.todosLosPuntos }),
   })
 }
+
+export function useGuardarCatalogo(tipo: 'categorias' | 'entidades') {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id?: number; datos: Record<string, unknown> }) =>
+      pedir(`/admin/${tipo}${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', cuerpo: datos }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: tipo === 'categorias' ? claves.categorias : claves.entidades }),
+  })
+}
+
+export function useEstadoCatalogo(tipo: 'categorias' | 'entidades') {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, activo }: { id: number; activo: boolean }) =>
+      pedir(`/admin/${tipo}/${id}/${activo ? 'reactivar' : 'desactivar'}`, { method: 'POST' }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: tipo === 'categorias' ? claves.categorias : claves.entidades }),
+  })
+}

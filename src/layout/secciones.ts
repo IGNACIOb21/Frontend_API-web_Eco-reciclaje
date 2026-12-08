@@ -17,6 +17,7 @@ const ADMINS: Alcance[] = ['plataforma', 'entidad']
 export const SECCIONES: Seccion[] = [
   { ruta: '/', nombre: 'Resumen', alcances: TODOS, tarjeta: 'F4-04', descripcion: 'Cifras clave, puntos pendientes de aprobación y reportes recientes.' },
   { ruta: '/puntos', nombre: 'Puntos de reciclaje', alcances: ADMINS, tarjeta: 'F4-05', descripcion: 'Crear, editar, desactivar y reactivar puntos; sugerencias de nuevos puntos.' },
+  { ruta: '/categorias', nombre: 'Categorías', alcances: ['plataforma'], tarjeta: 'F4-05', descripcion: 'Administrar materiales y su presentación.' },
   { ruta: '/reportes', nombre: 'Reportes y mantención', alcances: TODOS, tarjeta: 'F4-10', descripcion: 'Bandeja de alertas: asignar, iniciar y resolver.' },
   { ruta: '/depositos', nombre: 'Depósitos', alcances: ['plataforma', 'operador'], tarjeta: 'F4-08', descripcion: 'Cola de reciclajes dudosos para aprobar o rechazar.' },
   { ruta: '/reglas', nombre: 'Reglas de puntuación', alcances: ADMINS, tarjeta: 'F4-06', descripcion: 'Reglas, límites diarios y niveles.' },

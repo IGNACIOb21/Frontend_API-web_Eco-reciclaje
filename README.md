@@ -98,6 +98,8 @@ Al iniciar sesión, el personal entra al panel y el resto va a `/cuenta`. Los es
 
 ## Relación con otras tarjetas
 
+- **F4-05 (avance separado):** `/categorias` y `/entidades` permiten listar, crear, editar y cambiar el estado de los catálogos. En modo simulado son datos temporales; con API real requieren F3-02 y su migración. Quedan pendientes edición/QR/mapa de puntos y pruebas de integración.
+
 - **F4-02 (Login, sesión y rutas por rol, de Joaquín):** aquí hay un login **provisorio sin diseño** (`src/pages/Login.tsx`), solo para poder probar el panel. Su pantalla de login lo reemplaza y llama a `useAuth().entrar(correo, contrasena, recordar)`. Quedan pendientes para F4-02: recuperar contraseña, la pantalla de 403, la política final de almacenamiento del token y la matriz oficial de F0-03.
 - **F4-03:** ya existe el tema visual (colores y tipografías de Rebin) y una tabla básica. Faltan los componentes reutilizables y la guía visual.
 - **F4-04:** ya están el menú por rol y las pantallas "en construcción". Falta conectarlo a la API real.

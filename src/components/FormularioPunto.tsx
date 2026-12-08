@@ -93,7 +93,7 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
             <label htmlFor="entidad">Entidad administradora</label>
             <select id="entidad" required value={datos.entidad} onChange={cambiar('entidad')}>
               <option value="">Selecciona una entidad</option>
-              {entidades.data?.map((x) => (
+              {entidades.data?.filter((x) => !('activo' in x) || x.activo !== false).map((x) => (
                 <option key={x.entidad_administradora_id} value={x.entidad_administradora_id}>{x.nombre}</option>
               ))}
             </select>
@@ -115,7 +115,7 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
         <fieldset>
           <legend>Materiales que recibe</legend>
           <div className="checks">
-            {categorias.data?.map((c) => (
+            {categorias.data?.filter((c) => c.activo !== false).map((c) => (
               <label key={c.categoria_residuo_id} className="check">
                 <input type="checkbox" checked={materiales.includes(c.categoria_residuo_id)} onChange={() => alternar(c.categoria_residuo_id)} />
                 {c.nombre}
