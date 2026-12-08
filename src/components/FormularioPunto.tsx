@@ -1,7 +1,9 @@
 // Formulario "Agregar punto" (mismo contenido que el panel anterior, web/panel.html).
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useCategorias, useCrearPunto, useEntidades } from '../api/consultas'
 import { ErrorApi } from '../services/api'
+import { Modal } from './Modal'
+import { SelectorMapa } from './SelectorMapa'
 
 interface Props {
   abierto: boolean
@@ -20,7 +22,6 @@ function mensajeDe(error: unknown) {
 }
 
 export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
-  const dialogo = useRef<HTMLDialogElement>(null)
   const [datos, setDatos] = useState(VACIO)
   const [materiales, setMateriales] = useState<number[]>([])
   const [error, setError] = useState('')
@@ -28,17 +29,13 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
   const entidades = useEntidades(abierto)
   const crear = useCrearPunto()
 
-  // Abre y cierra el <dialog> nativo (Esc también lo cierra).
+  // Cada apertura inicia un formulario nuevo.
   useEffect(() => {
-    const d = dialogo.current
-    if (!d) return
-    if (abierto && !d.open) {
+    if (abierto) {
       setDatos(VACIO)
       setMateriales([])
       setError('')
-      d.showModal()
     }
-    if (!abierto && d.open) d.close()
   }, [abierto])
 
   const cambiar = (campo: keyof typeof VACIO) => (e: { target: { value: string } }) =>
@@ -71,9 +68,13 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
 
   const sinCatalogos = !categorias.isPending && !entidades.isPending &&
     (!categorias.data?.length || !entidades.data?.length)
+  const latitud = Number(datos.latitud)
+  const longitud = Number(datos.longitud)
+  const coordenadas = datos.latitud && datos.longitud && Number.isFinite(latitud) && Number.isFinite(longitud) &&
+    Math.abs(latitud) <= 90 && Math.abs(longitud) <= 180 ? { latitud, longitud } : null
 
   return (
-    <dialog ref={dialogo} aria-labelledby="titulo-formulario" onClose={alCerrar}>
+    <Modal abierto={abierto} alCerrar={alCerrar} tituloId="titulo-formulario">
       <form className="modal" onSubmit={enviar}>
         <h2 id="titulo-formulario">Agregar punto</h2>
         <p>Completa los datos del punto. Se guardará en la base y podrá aparecer en la aplicación.</p>
@@ -111,6 +112,8 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
           </div>
         </div>
         <p className="pista">Las coordenadas indican la ubicación que tendría el punto en el mapa.</p>
+        {abierto && <SelectorMapa valor={coordenadas} alCambiar={({ latitud: lat, longitud: lng }) =>
+          setDatos((actual) => ({ ...actual, latitud: lat.toFixed(6), longitud: lng.toFixed(6) }))} />}
 
         <fieldset>
           <legend>Materiales que recibe</legend>
@@ -134,6 +137,6 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
           </button>
         </div>
       </form>
-    </dialog>
+    </Modal>
   )
 }

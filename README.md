@@ -99,5 +99,5 @@ Al iniciar sesión, el personal entra al panel y el resto va a `/cuenta`. Los es
 ## Relación con otras tarjetas
 
 - **F4-02 (Login, sesión y rutas por rol, de Joaquín):** aquí hay un login **provisorio sin diseño** (`src/pages/Login.tsx`), solo para poder probar el panel. Su pantalla de login lo reemplaza y llama a `useAuth().entrar(correo, contrasena, recordar)`. Quedan pendientes para F4-02: recuperar contraseña, la pantalla de 403, la política final de almacenamiento del token y la matriz oficial de F0-03.
-- **F4-03:** ya existe el tema visual (colores y tipografías de Rebin) y una tabla básica. Faltan los componentes reutilizables y la guía visual.
+- **F4-03:** modal, selector de mapa, selector local de imágenes y guía visual interactiva en `/componentes`. Ver [guía de componentes](docs/componentes.md). Pendiente: subida real de imágenes e integración con la API de archivos.
 - **F4-04:** ya están el menú por rol y las pantallas "en construcción". Falta conectarlo a la API real.

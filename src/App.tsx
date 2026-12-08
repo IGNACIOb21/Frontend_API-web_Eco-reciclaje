@@ -11,10 +11,12 @@ import { Puntos } from './pages/Puntos'
 import { Registro } from './pages/Registro'
 import { Resumen } from './pages/Resumen'
 import { Verificar } from './pages/Verificar'
+import { Componentes } from './pages/Componentes'
 
 // Pantallas ya construidas; el resto muestra "en construcción".
 const PANTALLAS: Record<string, React.ReactNode> = {
   '/puntos': <Puntos />,
+  '/componentes': <Componentes />,
 }
 
 export default function App() {
