@@ -127,6 +127,15 @@ export const handlers = [
     const signo = orden.startsWith('-') ? -1 : 1
     lista = [...lista].sort((a, b) => String(a[campo]).localeCompare(String(b[campo]), 'es') * signo)
 
-    return HttpResponse.json(paginar(lista, url))
+    // La API actual devuelve el resumen global de la red, aun para admin_entidad.
+    const totalRed = PUNTOS
+    return HttpResponse.json({
+      ...paginar(lista, url),
+      resumen: {
+        total: totalRed.length,
+        operativos: totalRed.filter((x) => x.estado_operativo === 'operativo').length,
+        desactivados: totalRed.filter((x) => x.estado_operativo === 'fuera_servicio').length,
+      },
+    })
   }),
 ]

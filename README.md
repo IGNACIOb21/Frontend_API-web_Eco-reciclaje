@@ -100,4 +100,4 @@ Al iniciar sesión, el personal entra al panel y el resto va a `/cuenta`. Los es
 
 - **F4-02 (Login, sesión y rutas por rol, de Joaquín):** aquí hay un login **provisorio sin diseño** (`src/pages/Login.tsx`), solo para poder probar el panel. Su pantalla de login lo reemplaza y llama a `useAuth().entrar(correo, contrasena, recordar)`. Quedan pendientes para F4-02: recuperar contraseña, la pantalla de 403, la política final de almacenamiento del token y la matriz oficial de F0-03.
 - **F4-03:** ya existe el tema visual (colores y tipografías de Rebin) y una tabla básica. Faltan los componentes reutilizables y la guía visual.
-- **F4-04:** ya están el menú por rol y las pantallas "en construcción". Falta conectarlo a la API real.
+- **F4-04 (avance separado):** el inicio muestra totales globales de puntos desde `GET /admin/puntos` para administradores, con carga, error y actualización automática. La API aún no limita esos totales por entidad; el panel lo indica explícitamente. Para roles sin acceso no llama a esa ruta ni inventa cifras. Los indicadores de reportes/depósitos esperan las rutas correspondientes; las demás secciones sin API siguen «en construcción».
