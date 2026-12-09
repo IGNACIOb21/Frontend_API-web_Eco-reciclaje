@@ -208,6 +208,52 @@ export const handlers = [
     return HttpResponse.json({ datos: qrSimulado(id) }, { headers: { 'Cache-Control': 'no-store' } })
   }),
 
+  http.get(`${API_BASE}/admin/puntos/:id`, ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const punto = PUNTOS.find((p) => p.punto_reciclaje_id === Number(params.id))
+    if (!punto) return errorApi(404, 'NO_ENCONTRADO', 'Punto no encontrado.')
+    return HttpResponse.json({ datos: {
+      punto_reciclaje_id: punto.punto_reciclaje_id, nombre_punto: punto.nombre,
+      direccion_completa: punto.direccion, comuna: punto.comuna, coordenada_latitud: punto.latitud,
+      coordenada_longitud: punto.longitud, entidad_administradora_id: punto.entidad_administradora_id,
+      horario: punto.horario ?? null, contacto: punto.contacto ?? null,
+      materiales: punto.categorias.map((c) => c.categoria_residuo_id),
+    } })
+  }),
+
+  http.patch(`${API_BASE}/admin/puntos/:id`, async ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const punto = PUNTOS.find((p) => p.punto_reciclaje_id === Number(params.id))
+    if (!punto) return errorApi(404, 'NO_ENCONTRADO', 'Punto no encontrado.')
+    const datos = (await request.json().catch(() => ({}))) as {
+      nombre_punto?: string; direccion_completa?: string; comuna?: string
+      coordenada_latitud?: number; coordenada_longitud?: number
+      entidad_administradora_id?: number; contacto?: string | null
+      horario?: Record<string, unknown> | null; materiales?: number[]
+    }
+    if (!datos.nombre_punto?.trim() || !datos.materiales?.length ||
+      !ENTIDADES.some((e) => e.entidad_administradora_id === datos.entidad_administradora_id)) {
+      return errorApi(422, 'DATOS_INVALIDOS', 'Revisa los datos del punto.')
+    }
+    punto.nombre = datos.nombre_punto
+    punto.direccion = datos.direccion_completa ?? punto.direccion
+    punto.comuna = datos.comuna ?? punto.comuna
+    punto.latitud = datos.coordenada_latitud ?? punto.latitud
+    punto.longitud = datos.coordenada_longitud ?? punto.longitud
+    punto.entidad_administradora_id = datos.entidad_administradora_id!
+    punto.entidad_nombre = ENTIDADES.find((e) => e.entidad_administradora_id === datos.entidad_administradora_id)?.nombre ?? null
+    punto.contacto = datos.contacto ?? null
+    punto.horario = datos.horario ?? null
+    punto.categorias = datos.materiales.map((id) => {
+      const c = CATEGORIAS.find((categoria) => categoria.categoria_residuo_id === id)
+      return { categoria_residuo_id: id, nombre: c?.nombre ?? 'Desconocido' }
+    })
+    punto.actualizado_en = new Date().toISOString()
+    return HttpResponse.json({ datos: punto })
+  }),
+
   http.get(`${API_BASE}/admin/puntos`, async ({ request }) => {
     await delay(300)
     const u = usuarioDelToken(request)

@@ -91,6 +91,8 @@ export interface PuntoReciclaje {
   entidad_nombre: string | null
   categorias: Pick<CategoriaResiduo, 'categoria_residuo_id' | 'nombre'>[]
   actualizado_en: string // ISO 8601 UTC
+  horario?: Record<string, unknown> | null
+  contacto?: string | null
 }
 
 export interface FiltrosPuntos extends ParametrosLista {

@@ -6,6 +6,7 @@ import { ESTADOS_OPERATIVOS, type EstadoOperativo, type FiltrosPuntos, type Punt
 import { useAuth } from '../auth/AuthContext'
 import { FormularioPunto } from '../components/FormularioPunto'
 import { QrPunto } from '../components/QrPunto'
+import { EditarPunto } from '../components/EditarPunto'
 import { ErrorApi } from '../services/api'
 
 const POR_PAGINA = 10
@@ -28,6 +29,7 @@ export function Puntos() {
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const [mensaje, setMensaje] = useState<Mensaje>(null)
   const [puntoQr, setPuntoQr] = useState<PuntoReciclaje | null>(null)
+  const [puntoEditando, setPuntoEditando] = useState<number | null>(null)
   const puntos = usePuntos(filtros)
   const categorias = useCategorias()
   const cambiarEstado = useCambiarEstadoPunto()
@@ -147,6 +149,8 @@ export function Puntos() {
                       <td>{fecha.format(new Date(p.actualizado_en))}</td>
                       {puedeEditar && (
                         <td>
+                          <button type="button" className="accion" onClick={() => setPuntoEditando(p.punto_reciclaje_id)}
+                            aria-label={`Editar ${p.nombre}`}>Editar</button>{' · '}
                           <button type="button" className="accion" onClick={() => setPuntoQr(p)}
                             aria-label={`Ver QR de ${p.nombre}`}>Ver QR</button>{' · '}
                           <button type="button" className="accion" disabled={cambiarEstado.isPending}
@@ -183,6 +187,8 @@ export function Puntos() {
         }}
       />
       {puntoQr && <QrPunto id={puntoQr.punto_reciclaje_id} nombre={puntoQr.nombre} alCerrar={() => setPuntoQr(null)} />}
+      {puntoEditando !== null && <EditarPunto id={puntoEditando} alCerrar={() => setPuntoEditando(null)}
+        alGuardar={() => { setPuntoEditando(null); setMensaje({ texto: 'Punto actualizado.', tipo: 'exito' }) }} />}
     </>
   )
 }

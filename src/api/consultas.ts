@@ -98,3 +98,37 @@ export function useRotarQrPunto() {
     onSuccess: (qr, id) => cliente.setQueryData(['punto-qr', id], qr),
   })
 }
+
+export interface DetallePunto {
+  punto_reciclaje_id: number
+  nombre_punto: string
+  direccion_completa: string
+  comuna: string
+  coordenada_latitud: number
+  coordenada_longitud: number
+  entidad_administradora_id: number
+  horario: Record<string, unknown> | null
+  contacto: string | null
+  materiales: number[]
+}
+
+export function useDetallePunto(id: number) {
+  return useQuery({
+    queryKey: ['detalle-punto', id],
+    queryFn: () => pedir<{ datos: DetallePunto }>(`/admin/puntos/${id}`).then((r) => r.datos),
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+export function useEditarPunto() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: Omit<DetallePunto, 'punto_reciclaje_id'> }) =>
+      pedir(`/admin/puntos/${id}`, { method: 'PATCH', cuerpo: datos }),
+    onSuccess: (_resultado, { id }) => {
+      void cliente.invalidateQueries({ queryKey: claves.todosLosPuntos })
+      void cliente.invalidateQueries({ queryKey: ['detalle-punto', id] })
+    },
+  })
+}
