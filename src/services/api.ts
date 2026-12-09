@@ -62,6 +62,7 @@ export function renovarSesion(): Promise<boolean> {
       try {
         const r = await fetch(`${API_BASE}/auth/refresh`, {
           method: 'POST',
+          signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ refresh_token: guardado.token }),
         })
@@ -82,6 +83,7 @@ export function renovarSesion(): Promise<boolean> {
 }
 
 // ---------- Peticiones ----------
+const TIEMPO_MAXIMO_MS = 15_000
 type Consulta = Record<string, string | number | boolean | undefined | null>
 
 export interface OpcionesPedir extends Omit<RequestInit, 'body'> {
@@ -107,6 +109,8 @@ export async function pedir<T>(ruta: string, opciones: OpcionesPedir = {}): Prom
     if (tokenAcceso) cabeceras.set('Authorization', `Bearer ${tokenAcceso}`)
     return fetch(armarUrl(ruta, consulta), {
       ...init,
+      // Si la API no responde en 15 s se corta la espera y se muestra el error, en vez de cargar para siempre.
+      signal: init.signal ?? AbortSignal.timeout(TIEMPO_MAXIMO_MS),
       headers: cabeceras,
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
     })
@@ -118,7 +122,10 @@ export async function pedir<T>(ruta: string, opciones: OpcionesPedir = {}): Prom
     if (respuesta.status === 401 && !sinRenovar && (await renovarSesion())) {
       respuesta = await hacer()
     }
-  } catch {
+  } catch (e) {
+    if ((e as Error)?.name === 'TimeoutError') {
+      throw new ErrorApi(0, 'TIEMPO_AGOTADO', 'La API tardó demasiado en responder. Inténtalo de nuevo.')
+    }
     throw new ErrorApi(0, 'SIN_CONEXION', 'No se pudo conectar con la API. ¿Está encendida?')
   }
 
