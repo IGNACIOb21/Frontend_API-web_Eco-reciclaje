@@ -5,6 +5,7 @@ import { useCambiarEstadoPunto, useCategorias, usePuntos } from '../api/consulta
 import { ESTADOS_OPERATIVOS, type EstadoOperativo, type FiltrosPuntos, type PuntoReciclaje } from '../api/tipos'
 import { useAuth } from '../auth/AuthContext'
 import { FormularioPunto } from '../components/FormularioPunto'
+import { QrPunto } from '../components/QrPunto'
 import { ErrorApi } from '../services/api'
 
 const POR_PAGINA = 10
@@ -26,6 +27,7 @@ export function Puntos() {
   const [filtros, setFiltros] = useState<FiltrosPuntos>({ pagina: 1, por_pagina: POR_PAGINA, orden: 'nombre' })
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const [mensaje, setMensaje] = useState<Mensaje>(null)
+  const [puntoQr, setPuntoQr] = useState<PuntoReciclaje | null>(null)
   const puntos = usePuntos(filtros)
   const categorias = useCategorias()
   const cambiarEstado = useCambiarEstadoPunto()
@@ -145,6 +147,8 @@ export function Puntos() {
                       <td>{fecha.format(new Date(p.actualizado_en))}</td>
                       {puedeEditar && (
                         <td>
+                          <button type="button" className="accion" onClick={() => setPuntoQr(p)}
+                            aria-label={`Ver QR de ${p.nombre}`}>Ver QR</button>{' · '}
                           <button type="button" className="accion" disabled={cambiarEstado.isPending}
                             aria-label={`${activo ? 'Desactivar' : 'Reactivar'} ${p.nombre}`}
                             onClick={() => void alternarEstado(p)}>
@@ -178,6 +182,7 @@ export function Puntos() {
           setMensaje({ texto, tipo: 'exito' })
         }}
       />
+      {puntoQr && <QrPunto id={puntoQr.punto_reciclaje_id} nombre={puntoQr.nombre} alCerrar={() => setPuntoQr(null)} />}
     </>
   )
 }

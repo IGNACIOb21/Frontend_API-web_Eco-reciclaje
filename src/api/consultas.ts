@@ -73,3 +73,28 @@ export function useEstadoCatalogo(tipo: 'categorias' | 'entidades') {
     onSuccess: () => cliente.invalidateQueries({ queryKey: tipo === 'categorias' ? claves.categorias : claves.entidades }),
   })
 }
+
+export interface QrPunto {
+  codigo: string
+  contenido: string
+  actualizado_en: string
+}
+
+export function useQrPunto(id: number | null) {
+  return useQuery({
+    queryKey: ['punto-qr', id],
+    queryFn: () => pedir<{ datos: QrPunto }>(`/admin/puntos/${id}/qr`).then((r) => r.datos),
+    enabled: id !== null,
+    staleTime: 0,
+    gcTime: 0,
+  })
+}
+
+export function useRotarQrPunto() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) =>
+      pedir<{ datos: QrPunto }>(`/admin/puntos/${id}/qr/rotar`, { method: 'POST' }).then((r) => r.datos),
+    onSuccess: (qr, id) => cliente.setQueryData(['punto-qr', id], qr),
+  })
+}

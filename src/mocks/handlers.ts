@@ -52,6 +52,14 @@ function soloAdmin(request: Request) {
 
 const datosCatalogo = (request: Request) => request.json().catch(() => ({})) as Promise<Record<string, string | null>>
 
+const secretosQr = new Map<number, string>()
+const qrSimulado = (id: number) => {
+  const codigo = `RB${String(id).padStart(10, '0')}`
+  let secreto = secretosQr.get(id)
+  if (!secreto) { secreto = crypto.randomUUID().replaceAll('-', ''); secretosQr.set(id, secreto) }
+  return { codigo, contenido: `rebin://punto/${codigo}?s=${secreto}&id=${id}`, actualizado_en: new Date().toISOString() }
+}
+
 function paginar<T>(lista: T[], url: URL) {
   const pagina = Math.max(1, Number(url.searchParams.get('pagina') ?? 1))
   const por_pagina = Math.min(100, Math.max(1, Number(url.searchParams.get('por_pagina') ?? 20)))
@@ -182,6 +190,23 @@ export const handlers = [
         registro.activo = accion === 'reactivar'
         return HttpResponse.json({ datos: registro })
       }))),
+
+  http.get(`${API_BASE}/admin/puntos/:id/qr`, ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const id = Number(params.id)
+    if (!PUNTOS.some((p) => p.punto_reciclaje_id === id)) return errorApi(404, 'NO_ENCONTRADO', 'Punto no encontrado.')
+    return HttpResponse.json({ datos: qrSimulado(id) }, { headers: { 'Cache-Control': 'no-store' } })
+  }),
+
+  http.post(`${API_BASE}/admin/puntos/:id/qr/rotar`, ({ request, params }) => {
+    const error = soloAdmin(request)
+    if (error) return error
+    const id = Number(params.id)
+    if (!PUNTOS.some((p) => p.punto_reciclaje_id === id)) return errorApi(404, 'NO_ENCONTRADO', 'Punto no encontrado.')
+    secretosQr.set(id, crypto.randomUUID().replaceAll('-', ''))
+    return HttpResponse.json({ datos: qrSimulado(id) }, { headers: { 'Cache-Control': 'no-store' } })
+  }),
 
   http.get(`${API_BASE}/admin/puntos`, async ({ request }) => {
     await delay(300)
