@@ -28,6 +28,7 @@ export const SECCIONES: Seccion[] = [
   { ruta: '/usuarios', nombre: 'Usuarios y roles', alcances: ['plataforma'], tarjeta: 'F4-11', descripcion: 'Buscar usuarios, asignar y quitar roles.' },
   { ruta: '/estadisticas', nombre: 'Estadísticas', alcances: ADMINS, tarjeta: 'F4-13', descripcion: 'Evolución semanal y totales por periodo.' },
   { ruta: '/auditoria', nombre: 'Auditoría', alcances: ['plataforma'], tarjeta: 'F4-14', descripcion: 'Quién hizo qué y cuándo; matriz de permisos.' },
+  { ruta: '/componentes', nombre: 'Guía de componentes', alcances: ADMINS, tarjeta: 'F4-03', descripcion: 'Ejemplos interactivos de los componentes compartidos del panel.' },
 ]
 
 export const NOMBRE_ALCANCE: Record<Alcance, string> = {

@@ -12,12 +12,14 @@ import { Registro } from './pages/Registro'
 import { Resumen } from './pages/Resumen'
 import { Verificar } from './pages/Verificar'
 import { Catalogos } from './pages/Catalogos'
+import { Componentes } from './pages/Componentes'
 
 // Pantallas ya construidas; el resto muestra "en construcción".
 const PANTALLAS: Record<string, React.ReactNode> = {
   '/puntos': <Puntos />,
   '/categorias': <Catalogos tipo="categorias" />,
   '/entidades': <Catalogos tipo="entidades" />,
+  '/componentes': <Componentes />,
 }
 
 export default function App() {

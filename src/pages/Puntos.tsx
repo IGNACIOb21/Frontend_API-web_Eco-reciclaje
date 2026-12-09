@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { FormularioPunto } from '../components/FormularioPunto'
 import { QrPunto } from '../components/QrPunto'
 import { EditarPunto } from '../components/EditarPunto'
+import { MapaPuntos } from '../components/MapaPuntos'
 import { ErrorApi } from '../services/api'
 
 const POR_PAGINA = 10
@@ -30,6 +31,7 @@ export function Puntos() {
   const [mensaje, setMensaje] = useState<Mensaje>(null)
   const [puntoQr, setPuntoQr] = useState<PuntoReciclaje | null>(null)
   const [puntoEditando, setPuntoEditando] = useState<number | null>(null)
+  const [mostrarMapa, setMostrarMapa] = useState(false)
   const puntos = usePuntos(filtros)
   const categorias = useCategorias()
   const cambiarEstado = useCambiarEstadoPunto()
@@ -122,6 +124,11 @@ export function Puntos() {
             <option value="comuna">Comuna</option>
           </select>
         </div>
+        <button type="button" className="boton boton-secundario mapa-puntos-alternar"
+          aria-expanded={mostrarMapa} aria-controls="mapa-puntos"
+          onClick={() => setMostrarMapa((actual) => !actual)}>
+          {mostrarMapa ? 'Ocultar mapa' : 'Ver mapa de puntos'}
+        </button>
 
         {puntos.isError ? (
           <div className="alerta alerta-error" role="alert">{puntos.error.message}</div>
@@ -174,6 +181,7 @@ export function Puntos() {
           <button disabled={(filtros.pagina ?? 1) >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina ?? 1) + 1 }))}>Siguiente</button>
         </div>
       </section>
+      {mostrarMapa && <div id="mapa-puntos"><MapaPuntos filtros={filtros} /></div>}
 
       <p className="pie">Rebin · Panel de administración</p>
 

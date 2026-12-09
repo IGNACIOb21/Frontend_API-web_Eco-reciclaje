@@ -190,6 +190,33 @@ legend { font-size: 14px; font-weight: 650; padding: 0 5px; }
 .qr-vista { display: grid; justify-items: center; gap: 10px; }
 .qr-vista img { width: min(320px, 100%); image-rendering: pixelated; }
 .qr-vista .boton { text-decoration: none; }
+.selector-imagen { display: grid; gap: 8px; }
+.selector-imagen label { font-size: 14px; font-weight: 650; }
+.selector-imagen small { color: var(--texto-suave); }
+.selector-imagen-vista { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.selector-imagen-vista img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; }
+.selector-mapa-lienzo { height: 240px; width: 100%; border-radius: 8px; z-index: 0; }
+.mapa-puntos { margin-top: 20px; padding: 0 24px 24px; }
+.mapa-puntos .contenido-cabecera { padding-left: 0; padding-right: 0; }
+.mapa-puntos-lienzo { height: min(58vh, 520px); min-height: 320px; width: 100%; border-radius: 10px; z-index: 0; }
+.mapa-puntos-conteo { color: var(--texto-suave); font-size: 14px; }
+.mapa-puntos-alternar { margin: 0 24px 16px; }
+
+/* F4-03: guía interactiva de los componentes compartidos. */
+.guia-componentes { display: grid; gap: 24px; }
+.guia-seccion { background: var(--blanco); border: 1px solid var(--borde); border-radius: 14px; padding: 24px; min-width: 0; }
+.guia-seccion > p { color: var(--texto-suave); line-height: 1.5; }
+.guia-fila, .guia-muestras { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; align-items: center; }
+.guia-muestras > div { display: grid; gap: 8px; min-width: 90px; }
+.guia-color { height: 44px; border: 1px solid var(--borde); border-radius: 8px; }
+.guia-caption { text-align: left; padding: 12px; color: var(--texto-suave); font-size: 14px; }
+.guia-campos label { display: grid; gap: 8px; font-size: 14px; font-weight: 650; }
+.guia-campos input { width: 100%; min-width: 0; min-height: 44px; padding: 10px; border: 1px solid var(--borde-campo); border-radius: 8px; font: inherit; }
+@media (max-width: 760px) {
+  .guia-seccion { padding: 16px; }
+  .guia-seccion .paginacion { flex-wrap: wrap; }
+  .guia-seccion .paginacion span { flex-basis: 100%; }
+}
 
 @media (max-width: 760px) {
   .fila-titulo { flex-direction: column; align-items: stretch; }
