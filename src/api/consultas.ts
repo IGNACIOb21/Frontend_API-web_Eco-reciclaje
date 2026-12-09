@@ -6,6 +6,7 @@ import type { CategoriaResiduo, EntidadSimple, FiltrosPuntos, ListaPuntos, Nuevo
 export const claves = {
   puntos: (f: FiltrosPuntos) => ['puntos', f] as const,
   todosLosPuntos: ['puntos'] as const,
+  mapaPuntos: ['mapa-puntos'] as const,
   categorias: ['categorias'] as const,
   entidades: ['entidades'] as const,
 }
@@ -42,7 +43,12 @@ export function useCrearPunto() {
   return useMutation({
     mutationFn: (punto: NuevoPunto) =>
       pedir<{ datos: { punto_reciclaje_id: number } }>('/puntos', { method: 'POST', cuerpo: punto }).then((r) => r.datos),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: claves.todosLosPuntos }),
+    onSuccess: async () => {
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: claves.todosLosPuntos }),
+        cliente.invalidateQueries({ queryKey: claves.mapaPuntos }),
+      ])
+    },
   })
 }
 
@@ -52,7 +58,12 @@ export function useCambiarEstadoPunto() {
   return useMutation({
     mutationFn: ({ id, accion }: { id: number; accion: 'desactivar' | 'reactivar' }) =>
       pedir(`/puntos/${id}/${accion}`, { method: 'POST', cuerpo: {} }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: claves.todosLosPuntos }),
+    onSuccess: async () => {
+      await Promise.all([
+        cliente.invalidateQueries({ queryKey: claves.todosLosPuntos }),
+        cliente.invalidateQueries({ queryKey: claves.mapaPuntos }),
+      ])
+    },
   })
 }
 
@@ -128,6 +139,7 @@ export function useEditarPunto() {
       pedir(`/admin/puntos/${id}`, { method: 'PATCH', cuerpo: datos }),
     onSuccess: (_resultado, { id }) => {
       void cliente.invalidateQueries({ queryKey: claves.todosLosPuntos })
+      void cliente.invalidateQueries({ queryKey: claves.mapaPuntos })
       void cliente.invalidateQueries({ queryKey: ['detalle-punto', id] })
     },
   })

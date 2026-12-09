@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleMarker, MapContainer, Popup, TileLayer } from 'react-leaflet'
+import { claves } from '../api/consultas'
 import type { FiltrosPuntos, ListaPuntos, PuntoReciclaje } from '../api/tipos'
 import { pedir } from '../services/api'
 import 'leaflet/dist/leaflet.css'
@@ -28,7 +29,7 @@ const COLOR_ESTADO: Record<PuntoReciclaje['estado_operativo'], string> = {
 /** Carga todas las páginas del filtro, no solo la página visible en la tabla. */
 export function MapaPuntos({ filtros }: { filtros: FiltrosPuntos }) {
   const mapa = useQuery({
-    queryKey: ['mapa-puntos', filtros],
+    queryKey: [...claves.mapaPuntos, filtros],
     queryFn: () => obtenerPuntosMapa(filtros),
   })
   const validos = mapa.data?.filter((p) =>
