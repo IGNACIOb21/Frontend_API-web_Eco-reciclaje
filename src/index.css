@@ -195,6 +195,11 @@ legend { font-size: 14px; font-weight: 650; padding: 0 5px; }
 .qr-vista { display: grid; justify-items: center; gap: 10px; }
 .qr-vista img { width: min(320px, 100%); image-rendering: pixelated; }
 .qr-vista .boton { text-decoration: none; }
+.beneficios-vistas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.beneficios-directorio { margin-top: 20px; }
+.beneficio-imagen { display: block; width: 96px; height: 64px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
+.beneficio-formulario textarea { width: 100%; min-height: 80px; font: inherit; border: 1px solid var(--borde-campo); border-radius: 8px; padding: 10px; }
+.beneficio-formulario textarea:focus { outline: 2px solid #95c99d; outline-offset: 1px; }
 .selector-imagen { display: grid; gap: 8px; }
 .selector-imagen label { font-size: 14px; font-weight: 650; }
 .selector-imagen small { color: var(--texto-suave); }

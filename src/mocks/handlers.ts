@@ -4,6 +4,7 @@ import { http, HttpResponse, delay } from 'msw'
 import { API_BASE } from '../config'
 import { ESTADOS_OPERATIVOS, type CategoriaResiduo, type EntidadAdministradora, type PuntoReciclaje, type UsuarioActual } from '../api/tipos'
 import { CATEGORIAS, CONTRASENA_DEMO, ENTIDADES, PUNTOS, USUARIOS } from './datos'
+import { crearHandlersBeneficios } from './beneficios'
 
 const DURACION_ACCESO_MS = 15 * 60 * 1000
 
@@ -70,6 +71,7 @@ function paginar<T>(lista: T[], url: URL) {
 }
 
 export const handlers = [
+  ...crearHandlersBeneficios(usuarioDelToken),
   // ---------- Autenticación ----------
   http.post(`${API_BASE}/auth/login`, async ({ request }) => {
     await delay(400)
