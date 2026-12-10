@@ -152,6 +152,11 @@ button:focus-visible { outline: 3px solid #a3cc78; outline-offset: 3px; }
 .resumen-etiqueta { color: #64796a; font-size: 14px; font-weight: 600; }
 .resumen-numero { font-size: 30px; font-weight: 750; margin: 10px 0 1px; }
 .resumen-tarjeta small { color: #687d6f; }
+.resumen-inicio { margin: 0 0 30px; }
+.resumen-enlace { display: block; text-decoration: none; color: inherit; }
+.resumen-enlace:hover { border-color: #95c99d; }
+.resumen-indicadores-cabecera { padding: 0 0 16px; }
+.resumen-secciones-titulo { margin-bottom: 16px; }
 
 .contenido-caja { background: var(--blanco); border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
 .contenido-cabecera { padding: 24px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
