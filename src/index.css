@@ -200,6 +200,8 @@ legend { font-size: 14px; font-weight: 650; padding: 0 5px; }
 .beneficio-imagen { display: block; width: 96px; height: 64px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; }
 .beneficio-formulario textarea { width: 100%; min-height: 80px; font: inherit; border: 1px solid var(--borde-campo); border-radius: 8px; padding: 10px; }
 .beneficio-formulario textarea:focus { outline: 2px solid #95c99d; outline-offset: 1px; }
+.filtros label:has(input[type="checkbox"]) { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.filtros input[type="checkbox"] { flex: none; min-height: auto; width: 18px; height: 18px; }
 .selector-imagen { display: grid; gap: 8px; }
 .selector-imagen label { font-size: 14px; font-weight: 650; }
 .selector-imagen small { color: var(--texto-suave); }

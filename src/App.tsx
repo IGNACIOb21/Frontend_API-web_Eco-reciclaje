@@ -14,6 +14,7 @@ import { Verificar } from './pages/Verificar'
 import { Catalogos } from './pages/Catalogos'
 import { Componentes } from './pages/Componentes'
 import { Beneficios } from './pages/Beneficios'
+import { Reportes } from './pages/Reportes'
 
 // Pantallas ya construidas; el resto muestra "en construcción".
 const PANTALLAS: Record<string, React.ReactNode> = {
@@ -22,6 +23,7 @@ const PANTALLAS: Record<string, React.ReactNode> = {
   '/entidades': <Catalogos tipo="entidades" />,
   '/componentes': <Componentes />,
   '/beneficios': <Beneficios />,
+  '/reportes': <Reportes />,
 }
 
 export default function App() {
