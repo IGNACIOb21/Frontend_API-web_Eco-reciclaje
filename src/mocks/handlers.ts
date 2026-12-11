@@ -6,6 +6,7 @@ import { ESTADOS_OPERATIVOS, type CategoriaResiduo, type EntidadAdministradora, 
 import { CATEGORIAS, CONTRASENA_DEMO, ENTIDADES, PUNTOS, USUARIOS } from './datos'
 import { crearHandlersBeneficios } from './beneficios'
 import { crearHandlersReportes } from './reportes'
+import { crearHandlersSugerencias } from './sugerencias'
 
 const DURACION_ACCESO_MS = 15 * 60 * 1000
 
@@ -74,6 +75,7 @@ function paginar<T>(lista: T[], url: URL) {
 export const handlers = [
   ...crearHandlersBeneficios(usuarioDelToken),
   ...crearHandlersReportes(usuarioDelToken),
+  ...crearHandlersSugerencias(usuarioDelToken),
   // ---------- Autenticación ----------
   http.post(`${API_BASE}/auth/login`, async ({ request }) => {
     await delay(400)

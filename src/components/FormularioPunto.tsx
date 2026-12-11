@@ -1,6 +1,7 @@
 // Formulario "Agregar punto" (mismo contenido que el panel anterior, web/panel.html).
 import { useEffect, useState, type FormEvent } from 'react'
 import { useCategorias, useCrearPunto, useEntidades } from '../api/consultas'
+import type { NuevoPunto } from '../api/tipos'
 import { ErrorApi } from '../services/api'
 import { Modal } from './Modal'
 import { SelectorMapa } from './SelectorMapa'
@@ -9,6 +10,9 @@ interface Props {
   abierto: boolean
   alCerrar: () => void
   alGuardar: (mensaje: string) => void
+  precarga?: { nombre: string; direccion: string; comuna: string; latitud: string;
+    longitud: string; materiales: number[] }
+  alEnviar?: (punto: NuevoPunto) => Promise<void>
 }
 
 const VACIO = { nombre: '', direccion: '', comuna: '', entidad: '', latitud: '', longitud: '' }
@@ -21,10 +25,11 @@ function mensajeDe(error: unknown) {
   return primero ? `${error.message}: ${primero[0]} — ${primero[1][0]}` : error.message
 }
 
-export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
+export function FormularioPunto({ abierto, alCerrar, alGuardar, precarga, alEnviar }: Props) {
   const [datos, setDatos] = useState(VACIO)
   const [materiales, setMateriales] = useState<number[]>([])
   const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const categorias = useCategorias()
   const entidades = useEntidades(abierto)
   const crear = useCrearPunto()
@@ -32,11 +37,12 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
   // Cada apertura inicia un formulario nuevo.
   useEffect(() => {
     if (abierto) {
-      setDatos(VACIO)
-      setMateriales([])
+      setDatos(precarga ? { ...VACIO, nombre: precarga.nombre, direccion: precarga.direccion,
+        comuna: precarga.comuna, latitud: precarga.latitud, longitud: precarga.longitud } : VACIO)
+      setMateriales(precarga?.materiales ?? [])
       setError('')
     }
-  }, [abierto])
+  }, [abierto, precarga])
 
   const cambiar = (campo: keyof typeof VACIO) => (e: { target: { value: string } }) =>
     setDatos((d) => ({ ...d, [campo]: e.target.value }))
@@ -46,12 +52,13 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    if (crear.isPending) return
+    if (crear.isPending || enviando) return
     setError('')
     if (!materiales.length) return setError('Selecciona al menos un material.')
     if (!datos.entidad) return setError('Selecciona una entidad.')
     try {
-      await crear.mutateAsync({
+      setEnviando(true)
+      const punto: NuevoPunto = {
         nombre_punto: datos.nombre.trim(),
         direccion_completa: datos.direccion.trim(),
         comuna: datos.comuna.trim(),
@@ -59,10 +66,14 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
         coordenada_longitud: Number(datos.longitud),
         entidad_administradora_id: Number(datos.entidad),
         materiales,
-      })
-      alGuardar('Punto guardado correctamente.')
+      }
+      if (alEnviar) await alEnviar(punto)
+      else await crear.mutateAsync(punto)
+      alGuardar(alEnviar ? 'Sugerencia aprobada. Punto creado y usuario avisado.' : 'Punto guardado correctamente.')
     } catch (err) {
       setError(mensajeDe(err))
+    } finally {
+      setEnviando(false)
     }
   }
 
@@ -132,8 +143,8 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar }: Props) {
 
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={alCerrar}>Cancelar</button>
-          <button type="submit" className="boton" disabled={crear.isPending || sinCatalogos}>
-            {crear.isPending ? 'Guardando…' : 'Guardar punto'}
+           <button type="submit" className="boton" disabled={crear.isPending || enviando || sinCatalogos}>
+            {crear.isPending || enviando ? 'Guardando…' : alEnviar ? 'Aprobar y crear punto' : 'Guardar punto'}
           </button>
         </div>
       </form>
