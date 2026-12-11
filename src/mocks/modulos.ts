@@ -7,6 +7,10 @@ const misiones: Mision[] = [{
   mision_id: 1, codigo: 'semana_verde', titulo: 'Semana verde', detalle: 'Recicla tres veces',
   metrica: 'escaneos', meta: 3, puntos: 15, bonus: 5, activa: true,
 }]
+const config = [
+  { clave: 'max_misiones_semana', valor: 10 as number | boolean },
+  { clave: 'bonus_misiones_habilitado', valor: true as number | boolean },
+]
 const metas: MetaComuna[] = [{ comuna: 'Santiago', mes: '2027-01-01', objetivo: 100 }]
 const familias: FamiliaLogro[] = [{ codigo: 'explorador', nombre: 'Explorador',
   descripcion: 'Reciclajes acumulados', metrica: 'reciclajes',
@@ -43,6 +47,20 @@ export function crearHandlersModulos(usuarioDelToken: (request: Request) => Usua
   }
   const b = '/admin/gamificacion'
   return [
+    http.get(`${API_BASE}${b}/config`, ({ request }) => acceso(request) ?? ok(config)),
+    http.patch(`${API_BASE}${b}/config/:clave`, async ({ request, params }) => {
+      const denegado = acceso(request); if (denegado) return denegado
+      const ajuste = config.find((v) => v.clave === params.clave)
+      if (!ajuste) return fallo(422, 'DATOS_INVALIDOS', 'Ajuste desconocido.')
+      const d = await cuerpo(request)
+      if (Object.keys(d).some((k) => k !== 'valor') ||
+        (ajuste.clave === 'max_misiones_semana'
+          ? !Number.isInteger(d.valor) || Number(d.valor) < 1 || Number(d.valor) > 50
+          : typeof d.valor !== 'boolean'))
+        return fallo(422, 'DATOS_INVALIDOS', 'Valor inválido.')
+      ajuste.valor = d.valor as number | boolean
+      return ok(ajuste)
+    }),
     http.get(`${API_BASE}${b}/misiones`, ({ request }) =>
       acceso(request) ?? ok(misiones)),
     http.post(`${API_BASE}${b}/misiones`, async ({ request }) => {
