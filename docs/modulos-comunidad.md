@@ -4,6 +4,8 @@
 `F3-19`, bajo JWT del panel:
 
 - **Misiones:** lista, formulario, edición, activación y desactivación.
+  Los ajustes generales permiten limitar las misiones semanales visibles y
+  habilitar o deshabilitar el bonus, tras desplegar SQL 24.
 - **Logros:** familias con niveles; crea familias, edita nombre y descripción,
   agrega o edita niveles. La API limita a cinco y exige metas crecientes.
 - **Metas:** filtro por mes, alta y cambio del objetivo por comuna. El
@@ -25,3 +27,5 @@ el 403 de una petición directa como entidad. `npm run build` y `npm run lint`
 pasan con advertencias anteriores del proyecto. **El simulador no prueba**
 que las misiones aparezcan en la app, que las inscripciones respeten cupos
 ni que el despliegue oficial de SQL y permisos esté integrado.
+También se comprobó en el simulador que el máximo pasa de 10 a 5 y que
+el bonus se deshabilita; ambos valores se leen desde la API de ajustes.

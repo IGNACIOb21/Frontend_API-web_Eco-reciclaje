@@ -118,7 +118,40 @@ function Misiones() {
       <Campo nombre="puntos" etiqueta="Puntos" tipo="number" defecto={actual?.puntos ?? 0} />
       <Campo nombre="bonus" etiqueta="Bonus" tipo="number" defecto={actual?.bonus ?? 0} />
     </Formulario>}
+    <AjustesMisiones />
   </section>
+}
+
+function AjustesMisiones() {
+  const consulta = useLista<{ clave: string; valor: number | boolean }>(`${BASE}/config`)
+  const escribir = useEscribir()
+  const [error, setError] = useState('')
+  const maximo = consulta.data?.datos.find((v) => v.clave === 'max_misiones_semana')?.valor
+  const bonus = consulta.data?.datos.find((v) => v.clave === 'bonus_misiones_habilitado')?.valor
+  async function guardar(clave: string, valor: number | boolean) {
+    setError('')
+    try { await escribir.mutateAsync({ ruta: `${BASE}/config/${clave}`, metodo: 'PATCH', cuerpo: { valor } }) }
+    catch (err) { setError(errorDe(err)) }
+  }
+  return <div className="contenido-caja" aria-label="Ajustes de misiones">
+    <h3>Ajustes generales</h3>
+    <p className="nota">Los valores se aplicarán a la app al desplegar el SQL oficial de F3-13.</p>
+    {error && <p className="alerta alerta-error" role="alert">{error}</p>}
+    <EstadoConsulta pendiente={consulta.isPending} error={consulta.error} hijos={<>
+      <form key={`max:${maximo}`} onSubmit={(e) => {
+        e.preventDefault()
+        void guardar('max_misiones_semana', numero(new FormData(e.currentTarget), 'maximo'))
+      }}><label>Máximo de misiones visibles por semana
+        <input name="maximo" type="number" min={1} max={50} required defaultValue={Number(maximo ?? 10)} />
+      </label><button type="submit" className="boton" disabled={escribir.isPending}>Guardar máximo</button></form>
+      <form key={`bonus:${bonus}`} onSubmit={(e) => {
+        e.preventDefault()
+        void guardar('bonus_misiones_habilitado', new FormData(e.currentTarget).has('bonus'))
+      }}><label><input name="bonus" type="checkbox" defaultChecked={Boolean(bonus)} />
+        Habilitar bonus de misiones</label>
+        <button type="submit" className="boton" disabled={escribir.isPending}>Guardar bonus</button></form>
+    </>} />
+  </div>
 }
 
 function Metas() {
