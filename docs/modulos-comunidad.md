@@ -1,0 +1,27 @@
+# F4-12 · Módulos de comunidad
+
+`/comunidad` presenta cinco vistas con la API de `F3-13`, `F3-16` y
+`F3-19`, bajo JWT del panel:
+
+- **Misiones:** lista, formulario, edición, activación y desactivación.
+- **Logros:** familias con niveles; crea familias, edita nombre y descripción,
+  agrega o edita niveles. La API limita a cinco y exige metas crecientes.
+- **Metas:** filtro por mes, alta y cambio del objetivo por comuna. El
+  progreso real de la app no está conectado todavía.
+- **Eventos:** lista paginada, alta/edición con fechas, lugar y cupos; detalle
+  de inscritos; eliminación con confirmación (bloqueada si hay inscritos).
+- **Servicios:** filtro por estado, alta, edición, aprobación o rechazo con
+  motivo, desactivación y reactivación.
+
+La API aún restringe estos módulos a `super_admin`; la cuenta de entidad ve
+una explicación sin iniciar consultas de las cinco vistas. Los permisos
+definitivos esperan F2-05. La interfaz usa IDs numéricos para entidad y punto
+en eventos; un selector con búsqueda queda pendiente.
+
+El modo simulado (`VITE_API_SIMULADA=true`) aporta datos de ejemplo en
+`src/mocks/modulos.ts`, que se reinician al recargar. Se verificó en navegador
+el alta de una misión, la aprobación de un servicio, la lista de inscritos y
+el 403 de una petición directa como entidad. `npm run build` y `npm run lint`
+pasan con advertencias anteriores del proyecto. **El simulador no prueba**
+que las misiones aparezcan en la app, que las inscripciones respeten cupos
+ni que el despliegue oficial de SQL y permisos esté integrado.
