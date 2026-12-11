@@ -7,6 +7,7 @@ import { CATEGORIAS, CONTRASENA_DEMO, ENTIDADES, PUNTOS, USUARIOS } from './dato
 import { crearHandlersBeneficios } from './beneficios'
 import { crearHandlersReportes } from './reportes'
 import { crearHandlersSugerencias } from './sugerencias'
+import { crearHandlersModulos } from './modulos'
 
 const DURACION_ACCESO_MS = 15 * 60 * 1000
 
@@ -76,6 +77,7 @@ export const handlers = [
   ...crearHandlersBeneficios(usuarioDelToken),
   ...crearHandlersReportes(usuarioDelToken),
   ...crearHandlersSugerencias(usuarioDelToken),
+  ...crearHandlersModulos(usuarioDelToken),
   // ---------- Autenticación ----------
   http.post(`${API_BASE}/auth/login`, async ({ request }) => {
     await delay(400)
