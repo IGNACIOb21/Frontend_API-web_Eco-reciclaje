@@ -121,7 +121,10 @@ export const handlers = [
     const u = usuarioDelToken(request)
     if (!u) return errorApi(401, 'TOKEN_INVALIDO', 'Sesión no válida o vencida.')
     if (!u.roles.includes('super_admin')) return errorApi(403, 'SIN_PERMISO', 'No tienes permiso para ver entidades.')
-    return HttpResponse.json(paginar(ENTIDADES, new URL(request.url)))
+    const url = new URL(request.url)
+    const buscar = url.searchParams.get('buscar')?.toLocaleLowerCase('es') ?? ''
+    return HttpResponse.json(paginar(ENTIDADES.filter((e) =>
+      e.nombre.toLocaleLowerCase('es').includes(buscar)), url))
   }),
 
   http.post(`${API_BASE}/admin/categorias`, async ({ request }) => {
@@ -278,6 +281,10 @@ export const handlers = [
     let lista: PuntoReciclaje[] = PUNTOS
     // El alcance sale del usuario del token, nunca de la URL.
     if (u.roles.includes('admin_entidad')) lista = lista.filter((x) => x.entidad_administradora_id === u.entidad_administradora_id)
+    if (p.get('entidad_administradora_id')) {
+      const id = Number(p.get('entidad_administradora_id'))
+      lista = lista.filter((x) => x.entidad_administradora_id === id)
+    }
     if (estado) lista = lista.filter((x) => x.estado_operativo === estado)
     if (p.get('comuna')) lista = lista.filter((x) => x.comuna === p.get('comuna'))
     if (p.get('categoria_residuo_id')) {

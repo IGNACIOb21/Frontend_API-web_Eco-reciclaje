@@ -339,22 +339,27 @@ function SelectoresEvento({ actual }: { actual: Evento | null }) {
   const [punto, setPunto] = useState(actual?.punto_reciclaje_id ?? 0)
   const [paginaEntidad, setPaginaEntidad] = useState(1)
   const [paginaPunto, setPaginaPunto] = useState(1)
+  const [buscarEntidad, setBuscarEntidad] = useState('')
   const [buscarPunto, setBuscarPunto] = useState('')
   const entidades = useQuery({
-    queryKey: ['evento-selector', sesion?.usuarioId, 'entidades', paginaEntidad],
+    queryKey: ['evento-selector', sesion?.usuarioId, 'entidades', paginaEntidad, buscarEntidad],
     queryFn: () => pedir<Paginado<EntidadSimple>>('/admin/entidades',
-      { consulta: { pagina: paginaEntidad, por_pagina: 100 } }),
+      { consulta: { pagina: paginaEntidad, por_pagina: 100, buscar: buscarEntidad || undefined } }),
   })
   const puntos = useQuery({
-    queryKey: ['evento-selector', sesion?.usuarioId, 'puntos', paginaPunto, buscarPunto],
+    queryKey: ['evento-selector', sesion?.usuarioId, 'puntos', entidad, paginaPunto, buscarPunto],
     queryFn: () => pedir<ListaPuntos>('/admin/puntos',
-      { consulta: { pagina: paginaPunto, por_pagina: 100, buscar: buscarPunto || undefined } }),
+      { consulta: { pagina: paginaPunto, por_pagina: 100, entidad_administradora_id: entidad,
+        buscar: buscarPunto || undefined } }),
     enabled: entidad > 0,
   })
   const entidadActual = entidades.data?.datos.find((e) => e.entidad_administradora_id === entidad)
   const puntoActual = puntos.data?.datos.find((p) => p.punto_reciclaje_id === punto)
-  const puntosEntidad = puntos.data?.datos.filter((p) => p.entidad_administradora_id === entidad) ?? []
   return <>
+    <label>Buscar entidad por nombre
+      <input type="search" maxLength={100} value={buscarEntidad}
+        onChange={(e) => { setBuscarEntidad(e.target.value); setPaginaEntidad(1) }} />
+    </label>
     <label>Entidad administradora
       <select name="entidad" required value={entidad || ''} disabled={entidades.isPending || entidades.isError}
         onChange={(e) => { setEntidad(Number(e.target.value)); setPunto(0); setPaginaPunto(1) }}>
@@ -386,7 +391,7 @@ function SelectoresEvento({ actual }: { actual: Evento | null }) {
         <option value="">Sin punto</option>
         {punto > 0 && (!puntoActual || puntoActual.entidad_administradora_id !== entidad) &&
           <option value={punto}>Punto #{punto} (seleccionado)</option>}
-        {puntosEntidad.map((p) => <option key={p.punto_reciclaje_id}
+        {puntos.data?.datos.map((p) => <option key={p.punto_reciclaje_id}
           value={p.punto_reciclaje_id}>{p.nombre} · {p.comuna}</option>)}
       </select>
     </label>
@@ -397,8 +402,8 @@ function SelectoresEvento({ actual }: { actual: Evento | null }) {
       No se pudieron cargar los puntos. <button type="button" onClick={() => void puntos.refetch()}>Reintentar</button>
     </p>}
     {puntos.data && <div className="paginacion">
-      <span>Puntos: página {paginaPunto} de {Math.max(1, Math.ceil(puntos.data.paginacion.total / 100))}
-        {!puntosEntidad.length && ' · Sin puntos de esta entidad en la página'}</span>
+      <span>Puntos de la entidad: página {paginaPunto} de {Math.max(1, Math.ceil(puntos.data.paginacion.total / 100))}
+        {!puntos.data.datos.length && ' · Sin resultados'}</span>
       <button type="button" disabled={paginaPunto === 1} onClick={() => setPaginaPunto(paginaPunto - 1)}>Anterior</button>
       <button type="button" disabled={paginaPunto * 100 >= puntos.data.paginacion.total}
         onClick={() => setPaginaPunto(paginaPunto + 1)}>Siguiente</button>

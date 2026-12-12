@@ -19,10 +19,9 @@
 
 La API aún restringe estos módulos a `super_admin`; la cuenta de entidad ve
 una explicación sin iniciar consultas de las cinco vistas. Los permisos
-definitivos esperan F2-05. La API todavía no permite buscar entidades por
-nombre: se navega por páginas de 100. En puntos se busca globalmente y luego
-se filtra la página recibida por entidad, por lo que puede haber una página
-vacía aunque existan puntos de esa entidad en páginas siguientes.
+definitivos esperan F2-05. Los selectores buscan entidades por nombre y
+puntos por nombre/dirección dentro de la entidad antes de paginar, usando
+las rutas administrativas correspondientes.
 
 El modo simulado (`VITE_API_SIMULADA=true`) aporta datos de ejemplo en
 `src/mocks/modulos.ts`, que se reinician al recargar. Se verificó en navegador
