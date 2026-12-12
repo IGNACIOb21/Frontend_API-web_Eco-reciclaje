@@ -1,7 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import type { EntidadSimple, ListaPuntos, Paginado } from '../api/tipos'
 import { useAuth } from '../auth/AuthContext'
 import { useDetalle, useEscribir, useLista, type Evento, type FamiliaLogro,
   type MetaComuna, type Mision, type Servicio, type EstadoServicio } from '../api/modulos'
+import { pedir } from '../services/api'
 
 const BASE = '/admin/gamificacion'
 const fecha = (valor: string) => new Date(valor).toLocaleString('es-CL')
@@ -303,9 +306,10 @@ function Eventos() {
       <button className="boton boton-secundario" onClick={() => setDetalleId(null)}>Cerrar</button>
     </div>}
     {editar && <Formulario key={actual?.evento_reciclaje_id ?? 'nuevo'}
-      titulo={actual ? 'Editar evento' : 'Nuevo evento'} alCerrar={() => setEditar(null)}
-      alEnviar={async (f) => {
-        await escribir.mutateAsync({ ruta: actual ? `/admin/eventos/${actual.evento_reciclaje_id}` : '/admin/eventos',
+       titulo={actual ? 'Editar evento' : 'Nuevo evento'} alCerrar={() => setEditar(null)}
+       alEnviar={async (f) => {
+         if (numero(f, 'entidad') <= 0) throw new Error('Selecciona una entidad antes de guardar.')
+         await escribir.mutateAsync({ ruta: actual ? `/admin/eventos/${actual.evento_reciclaje_id}` : '/admin/eventos',
           metodo: actual ? 'PATCH' : 'POST',
           cuerpo: { nombre_evento: texto(f, 'nombre_evento'), entidad_administradora_id: numero(f, 'entidad'),
             punto_reciclaje_id: texto(f, 'punto') ? numero(f, 'punto') : null,
@@ -315,9 +319,7 @@ function Eventos() {
             puntos_bonificacion: numero(f, 'puntos') } })
       }}>
       <Campo nombre="nombre_evento" etiqueta="Nombre" defecto={actual?.nombre_evento} />
-      <Campo nombre="entidad" etiqueta="ID de entidad" tipo="number" defecto={actual?.entidad_administradora_id ?? 1} />
-      <Campo nombre="punto" etiqueta="ID de punto (opcional)" tipo="number"
-        defecto={actual?.punto_reciclaje_id} requerido={false} />
+      <SelectoresEvento actual={actual} />
       <Campo nombre="lugar" etiqueta="Lugar" defecto={actual?.lugar} requerido={false} />
       <label>Descripción<textarea name="descripcion" defaultValue={actual?.descripcion ?? ''} /></label>
       <Campo nombre="inicio" etiqueta="Inicio" tipo="datetime-local"
@@ -329,6 +331,79 @@ function Eventos() {
       <Campo nombre="puntos" etiqueta="Puntos extra" tipo="number" defecto={actual?.puntos_bonificacion ?? 0} />
     </Formulario>}
   </section>
+}
+
+function SelectoresEvento({ actual }: { actual: Evento | null }) {
+  const { sesion } = useAuth()
+  const [entidad, setEntidad] = useState(actual?.entidad_administradora_id ?? 0)
+  const [punto, setPunto] = useState(actual?.punto_reciclaje_id ?? 0)
+  const [paginaEntidad, setPaginaEntidad] = useState(1)
+  const [paginaPunto, setPaginaPunto] = useState(1)
+  const [buscarPunto, setBuscarPunto] = useState('')
+  const entidades = useQuery({
+    queryKey: ['evento-selector', sesion?.usuarioId, 'entidades', paginaEntidad],
+    queryFn: () => pedir<Paginado<EntidadSimple>>('/admin/entidades',
+      { consulta: { pagina: paginaEntidad, por_pagina: 100 } }),
+  })
+  const puntos = useQuery({
+    queryKey: ['evento-selector', sesion?.usuarioId, 'puntos', paginaPunto, buscarPunto],
+    queryFn: () => pedir<ListaPuntos>('/admin/puntos',
+      { consulta: { pagina: paginaPunto, por_pagina: 100, buscar: buscarPunto || undefined } }),
+    enabled: entidad > 0,
+  })
+  const entidadActual = entidades.data?.datos.find((e) => e.entidad_administradora_id === entidad)
+  const puntoActual = puntos.data?.datos.find((p) => p.punto_reciclaje_id === punto)
+  const puntosEntidad = puntos.data?.datos.filter((p) => p.entidad_administradora_id === entidad) ?? []
+  return <>
+    <label>Entidad administradora
+      <select name="entidad" required value={entidad || ''} disabled={entidades.isPending || entidades.isError}
+        onChange={(e) => { setEntidad(Number(e.target.value)); setPunto(0); setPaginaPunto(1) }}>
+        <option value="">Selecciona una entidad</option>
+        {entidad > 0 && !entidadActual && <option value={entidad}>Entidad #{entidad} (seleccionada)</option>}
+        {entidades.data?.datos.map((e) => <option key={e.entidad_administradora_id}
+          value={e.entidad_administradora_id}>{e.nombre}</option>)}
+      </select>
+    </label>
+    {(entidades.isPending || entidades.isError) && entidad > 0 &&
+      <input type="hidden" name="entidad" value={entidad} />}
+    {entidades.isPending && <p role="status">Cargando entidades…</p>}
+    {entidades.isError && <p className="alerta alerta-error" role="alert">
+      No se pudieron cargar las entidades. <button type="button" onClick={() => void entidades.refetch()}>Reintentar</button>
+    </p>}
+    {entidades.data && <div className="paginacion">
+      <span>Entidades: página {paginaEntidad} de {Math.max(1, Math.ceil(entidades.data.paginacion.total / 100))}</span>
+      <button type="button" disabled={paginaEntidad === 1} onClick={() => setPaginaEntidad(paginaEntidad - 1)}>Anterior</button>
+      <button type="button" disabled={paginaEntidad * 100 >= entidades.data.paginacion.total}
+        onClick={() => setPaginaEntidad(paginaEntidad + 1)}>Siguiente</button>
+    </div>}
+    <label>Buscar punto de reciclaje de la entidad (opcional)
+      <input type="search" maxLength={100} value={buscarPunto} disabled={!entidad}
+        onChange={(e) => { setBuscarPunto(e.target.value); setPaginaPunto(1) }} />
+    </label>
+    <label>Punto de reciclaje (opcional)
+      <select name="punto" value={punto || ''} disabled={!entidad || puntos.isPending || puntos.isError}
+        onChange={(e) => setPunto(Number(e.target.value))}>
+        <option value="">Sin punto</option>
+        {punto > 0 && (!puntoActual || puntoActual.entidad_administradora_id !== entidad) &&
+          <option value={punto}>Punto #{punto} (seleccionado)</option>}
+        {puntosEntidad.map((p) => <option key={p.punto_reciclaje_id}
+          value={p.punto_reciclaje_id}>{p.nombre} · {p.comuna}</option>)}
+      </select>
+    </label>
+    {punto > 0 && (!entidad || puntos.isPending || puntos.isError) &&
+      <input type="hidden" name="punto" value={punto} />}
+    {entidad > 0 && puntos.isPending && <p role="status">Cargando puntos…</p>}
+    {puntos.isError && <p className="alerta alerta-error" role="alert">
+      No se pudieron cargar los puntos. <button type="button" onClick={() => void puntos.refetch()}>Reintentar</button>
+    </p>}
+    {puntos.data && <div className="paginacion">
+      <span>Puntos: página {paginaPunto} de {Math.max(1, Math.ceil(puntos.data.paginacion.total / 100))}
+        {!puntosEntidad.length && ' · Sin puntos de esta entidad en la página'}</span>
+      <button type="button" disabled={paginaPunto === 1} onClick={() => setPaginaPunto(paginaPunto - 1)}>Anterior</button>
+      <button type="button" disabled={paginaPunto * 100 >= puntos.data.paginacion.total}
+        onClick={() => setPaginaPunto(paginaPunto + 1)}>Siguiente</button>
+    </div>}
+  </>
 }
 
 const ESTADOS_SERVICIO: (EstadoServicio | '')[] = ['', 'pendiente', 'activo', 'rechazado', 'inactivo']
