@@ -169,12 +169,17 @@ function Metas() {
     <label>Mes <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} /></label>
     <EstadoConsulta pendiente={consulta.isPending} error={consulta.error} hijos={
       <div className="tabla-envoltura"><table className="tabla"><thead><tr>
-        <th>Comuna</th><th>Mes</th><th>Objetivo</th><th>Acción</th>
+        <th>Comuna</th><th>Mes</th><th>Avance / objetivo</th><th>Vecinos</th><th>Acción</th>
       </tr></thead><tbody>{consulta.data?.datos.map((m) => <tr key={`${m.comuna}:${m.mes}`}>
-        <td>{m.comuna}</td><td>{m.mes}</td><td>{m.objetivo}</td>
+        <td>{m.comuna}</td><td>{m.mes}</td>
+        <td>{m.actual} / {m.objetivo}{' '}
+          <progress value={Math.min(m.actual, m.objetivo)} max={m.objetivo}
+            aria-label={`Avance de ${m.comuna} en ${m.mes}`} />
+        </td><td>{m.vecinos}</td>
         <td><button className="accion" onClick={() => setEditar(m)}>Editar</button></td>
       </tr>)}</tbody></table></div>} />
-    <p className="nota">El avance mensual en la app requiere integración pendiente.</p>
+    <p className="nota">El avance cuenta artículos aprobados del mes en Chile; la app verá la meta al
+      desplegar `26_meta_comuna_app.sql` en el entorno acordado.</p>
     {editar && <Formulario key={actual ? `${actual.comuna}:${actual.mes}` : 'nueva'}
       titulo={actual ? 'Editar meta' : 'Nueva meta'} alCerrar={() => setEditar(null)}
       alEnviar={async (f) => {

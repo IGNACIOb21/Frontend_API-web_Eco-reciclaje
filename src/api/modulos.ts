@@ -7,7 +7,9 @@ export interface Mision {
   mision_id: number; codigo: string; titulo: string; detalle: string | null
   metrica: string; meta: number; puntos: number; bonus: number; activa: boolean
 }
-export interface MetaComuna { comuna: string; mes: string; objetivo: number; creado_en?: string }
+export interface MetaComuna {
+  comuna: string; mes: string; objetivo: number; actual: number; vecinos: number; creado_en?: string
+}
 export interface NivelLogro { logro_id: number; umbral_logro: number; puntos_recompensa: number }
 export interface FamiliaLogro {
   codigo: string; nombre: string; descripcion: string | null; metrica: string; niveles: NivelLogro[]

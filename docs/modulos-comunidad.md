@@ -8,8 +8,9 @@
   habilitar o deshabilitar el bonus, tras desplegar SQL 24.
 - **Logros:** familias con niveles; crea familias, edita nombre y descripción,
   agrega o edita niveles. La API limita a cinco y exige metas crecientes.
-- **Metas:** filtro por mes, alta y cambio del objetivo por comuna. El
-  progreso real de la app no está conectado todavía.
+- **Metas:** filtro por mes, alta y cambio del objetivo por comuna. Muestra
+  artículos aprobados y vecinos calculados por la API, con barra de avance;
+  el simulador muestra cifras de ejemplo. La app necesita desplegar el SQL 26.
 - **Eventos:** lista paginada, alta/edición con fechas, lugar y cupos; detalle
   de inscritos; eliminación con confirmación (bloqueada si hay inscritos).
   El formulario usa entidades paginadas y puntos buscables por nombre o

@@ -11,7 +11,11 @@ const config = [
   { clave: 'max_misiones_semana', valor: 10 as number | boolean },
   { clave: 'bonus_misiones_habilitado', valor: true as number | boolean },
 ]
-const metas: MetaComuna[] = [{ comuna: 'Santiago', mes: '2027-01-01', objetivo: 100 }]
+const metas: MetaComuna[] = [{
+  comuna: 'Santiago', mes: `${new Intl.DateTimeFormat('sv-SE',
+    { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit' }).format(new Date())}-01`,
+  objetivo: 100, actual: 35, vecinos: 8,
+}]
 const familias: FamiliaLogro[] = [{ codigo: 'explorador', nombre: 'Explorador',
   descripcion: 'Reciclajes acumulados', metrica: 'reciclajes',
   niveles: [{ logro_id: 1, umbral_logro: 1, puntos_recompensa: 10 },
@@ -86,7 +90,8 @@ export function crearHandlersModulos(usuarioDelToken: (request: Request) => Usua
       const d = await cuerpo(request) as unknown as MetaComuna
       if (metas.some((m) => m.comuna === d.comuna && m.mes === d.mes))
         return fallo(409, 'META_DUPLICADA', 'Meta repetida.')
-      metas.push(d); return ok(d, 201)
+      const nueva = { ...d, actual: 0, vecinos: 0 }
+      metas.push(nueva); return ok(nueva, 201)
     }),
     http.patch(`${API_BASE}${b}/metas`, async ({ request }) => {
       const denegado = acceso(request); if (denegado) return denegado
