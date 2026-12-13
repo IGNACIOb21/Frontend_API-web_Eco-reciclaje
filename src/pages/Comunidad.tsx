@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { EntidadSimple, ListaPuntos, Paginado } from '../api/tipos'
+import { useCategorias } from '../api/consultas'
 import { useAuth } from '../auth/AuthContext'
 import { useDetalle, useEscribir, useLista, type Evento, type FamiliaLogro,
   type MetaComuna, type Mision, type Servicio, type EstadoServicio } from '../api/modulos'
@@ -197,6 +198,7 @@ function Metas() {
 
 function Logros() {
   const consulta = useLista<FamiliaLogro>(`${BASE}/logros`)
+  const categorias = useCategorias()
   const escribir = useEscribir()
   const [familia, setFamilia] = useState<FamiliaLogro | null>(null)
   const [creando, setCreando] = useState(false)
@@ -219,8 +221,16 @@ function Logros() {
           niveles: [{ umbral_logro: numero(f, 'umbral'), puntos_recompensa: numero(f, 'puntos') }] } }) }}>
       <Campo nombre="codigo" etiqueta="Código único" /><Campo nombre="nombre" etiqueta="Nombre" />
       <Campo nombre="descripcion" etiqueta="Descripción" requerido={false} />
-      <label>Métrica<select name="metrica">{['reciclajes', 'reportes', 'calificaciones', 'racha']
-        .map((m) => <option key={m}>{m}</option>)}</select></label>
+       <label>Métrica<select name="metrica">
+         {['reciclajes', 'reportes', 'calificaciones', 'racha']
+           .map((m) => <option key={m} value={m}>{m}</option>)}
+         {categorias.data?.filter((c) => c.activo !== false && c.codigo &&
+           /^[a-z0-9_]{1,20}$/.test(c.codigo)).map((c) =>
+           <option key={c.categoria_residuo_id} value={`categoria:${c.codigo}`}>
+             Material: {c.nombre}</option>)}
+       </select></label>
+       {categorias.isPending && <p role="status">Cargando materiales para logros…</p>}
+       {categorias.isError && <p className="nota">No se cargaron los materiales; puedes elegir otra métrica.</p>}
       <Campo nombre="umbral" etiqueta="Meta inicial" tipo="number" defecto={1} />
       <Campo nombre="puntos" etiqueta="Puntos iniciales" tipo="number" defecto={10} />
     </Formulario>}

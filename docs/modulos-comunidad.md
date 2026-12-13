@@ -7,7 +7,9 @@
   Los ajustes generales permiten limitar las misiones semanales visibles y
   habilitar o deshabilitar el bonus, tras desplegar SQL 24.
 - **Logros:** familias con niveles; crea familias, edita nombre y descripción,
-  agrega o edita niveles. La API limita a cinco y exige metas crecientes.
+  agrega o edita niveles. Se pueden crear logros de reciclajes, reportes,
+  calificaciones, racha o un material activo del catálogo. La API limita a
+  cinco niveles, exige metas crecientes y rechaza códigos de material inexistentes.
 - **Metas:** filtro por mes, alta y cambio del objetivo por comuna. Muestra
   artículos aprobados y vecinos calculados por la API, con barra de avance;
   el simulador muestra cifras de ejemplo. La app necesita desplegar el SQL 26.
