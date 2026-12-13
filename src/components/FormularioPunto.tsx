@@ -1,8 +1,10 @@
 // Formulario "Agregar punto" (mismo contenido que el panel anterior, web/panel.html).
 import { useEffect, useState, type FormEvent } from 'react'
-import { useCategorias, useCrearPunto, useEntidades } from '../api/consultas'
-import type { NuevoPunto } from '../api/tipos'
-import { ErrorApi } from '../services/api'
+import { useQuery } from '@tanstack/react-query'
+import { useCategorias, useCrearPunto } from '../api/consultas'
+import type { EntidadAdministradora, NuevoPunto, Paginado } from '../api/tipos'
+import { useAuth } from '../auth/AuthContext'
+import { ErrorApi, pedir } from '../services/api'
 import { Modal } from './Modal'
 import { SelectorMapa } from './SelectorMapa'
 
@@ -30,8 +32,16 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar, precarga, alEnvi
   const [materiales, setMateriales] = useState<number[]>([])
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [buscarEntidad, setBuscarEntidad] = useState('')
+  const [paginaEntidad, setPaginaEntidad] = useState(1)
+  const { sesion } = useAuth()
   const categorias = useCategorias()
-  const entidades = useEntidades(abierto)
+  const entidades = useQuery({
+    queryKey: ['punto-selector-entidades', sesion?.usuarioId, paginaEntidad, buscarEntidad],
+    queryFn: () => pedir<Paginado<EntidadAdministradora>>('/admin/entidades',
+      { consulta: { pagina: paginaEntidad, por_pagina: 100, buscar: buscarEntidad || undefined } }),
+    enabled: abierto,
+  })
   const crear = useCrearPunto()
 
   // Cada apertura inicia un formulario nuevo.
@@ -78,7 +88,7 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar, precarga, alEnvi
   }
 
   const sinCatalogos = !categorias.isPending && !entidades.isPending &&
-    (!categorias.data?.length || !entidades.data?.length)
+    (!categorias.data?.length || (!buscarEntidad && entidades.data?.paginacion.total === 0))
   const latitud = Number(datos.latitud)
   const longitud = Number(datos.longitud)
   const coordenadas = datos.latitud && datos.longitud && Number.isFinite(latitud) && Number.isFinite(longitud) &&
@@ -102,15 +112,35 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar, precarga, alEnvi
             <input id="comuna" required maxLength={60} placeholder="Ej. Santiago" value={datos.comuna} onChange={cambiar('comuna')} />
           </div>
           <div>
+            <label htmlFor="buscar-entidad-punto">Buscar entidad por nombre</label>
+            <input id="buscar-entidad-punto" type="search" maxLength={100}
+              value={buscarEntidad} onChange={(e) => { setBuscarEntidad(e.target.value); setPaginaEntidad(1) }} />
             <label htmlFor="entidad">Entidad administradora</label>
-            <select id="entidad" required value={datos.entidad} onChange={cambiar('entidad')}>
+            <select id="entidad" required value={datos.entidad} onChange={cambiar('entidad')}
+              disabled={entidades.isPending || entidades.isError}>
               <option value="">Selecciona una entidad</option>
-              {entidades.data?.filter((x) => !('activo' in x) || x.activo !== false).map((x) => (
+              {datos.entidad && !entidades.data?.datos.some((x) =>
+                x.activo !== false && String(x.entidad_administradora_id) === datos.entidad) &&
+                <option value={datos.entidad}>Entidad #{datos.entidad} (seleccionada)</option>}
+              {entidades.data?.datos.filter((x) => x.activo !== false).map((x) => (
                 <option key={x.entidad_administradora_id} value={x.entidad_administradora_id}>{x.nombre}</option>
               ))}
             </select>
           </div>
         </div>
+        {entidades.isPending && <p role="status">Cargando entidades…</p>}
+        {entidades.isError && <p role="alert" className="texto-error">
+          No se pudieron cargar las entidades.{' '}
+          <button type="button" className="accion" onClick={() => void entidades.refetch()}>Reintentar</button>
+        </p>}
+        {entidades.data && <div className="paginacion">
+          <span>Entidades: página {paginaEntidad} de {Math.max(1, Math.ceil(entidades.data.paginacion.total / 100))}
+            {!entidades.data.datos.length && ' · Sin resultados'}</span>
+          <button type="button" disabled={paginaEntidad === 1}
+            onClick={() => setPaginaEntidad(paginaEntidad - 1)}>Anterior</button>
+          <button type="button" disabled={paginaEntidad * 100 >= entidades.data.paginacion.total}
+            onClick={() => setPaginaEntidad(paginaEntidad + 1)}>Siguiente</button>
+        </div>}
 
         <div className="grid2">
           <div>
@@ -143,7 +173,8 @@ export function FormularioPunto({ abierto, alCerrar, alGuardar, precarga, alEnvi
 
         <div className="acciones">
           <button type="button" className="boton boton-secundario" onClick={alCerrar}>Cancelar</button>
-           <button type="submit" className="boton" disabled={crear.isPending || enviando || sinCatalogos}>
+           <button type="submit" className="boton" disabled={crear.isPending || enviando || sinCatalogos ||
+             entidades.isPending || entidades.isError}>
             {crear.isPending || enviando ? 'Guardando…' : alEnviar ? 'Aprobar y crear punto' : 'Guardar punto'}
           </button>
         </div>
