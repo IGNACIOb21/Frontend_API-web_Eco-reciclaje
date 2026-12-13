@@ -1,7 +1,8 @@
 // Consultas de datos con TanStack Query (caché, reintentos, estados de carga).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pedir } from '../services/api'
-import type { CategoriaResiduo, EntidadSimple, FiltrosPuntos, ListaPuntos, NuevoPunto, Paginado } from './tipos'
+import type { CategoriaResiduo, EntidadAdministradora, FiltrosPuntos, ListaPuntos, NuevoPunto, Paginado } from './tipos'
+import { useAuth } from '../auth/AuthContext'
 
 export const claves = {
   puntos: (f: FiltrosPuntos) => ['puntos', f] as const,
@@ -27,11 +28,13 @@ export function useCategorias() {
   })
 }
 
-/** Entidades para el formulario de nuevo punto (hasta 100). */
-export function useEntidades(activo: boolean) {
+/** Directorio de entidades con búsqueda y paginación desde la API. */
+export function useEntidades(activo: boolean, pagina = 1, buscar = '') {
+  const { sesion } = useAuth()
   return useQuery({
-    queryKey: claves.entidades,
-    queryFn: () => pedir<Paginado<EntidadSimple>>('/admin/entidades', { consulta: { por_pagina: 100 } }).then((r) => r.datos),
+    queryKey: [...claves.entidades, sesion?.usuarioId, pagina, buscar],
+    queryFn: () => pedir<Paginado<EntidadAdministradora>>('/admin/entidades',
+      { consulta: { pagina, por_pagina: 10, buscar: buscar || undefined } }),
     staleTime: 10 * 60 * 1000,
     enabled: activo,
   })

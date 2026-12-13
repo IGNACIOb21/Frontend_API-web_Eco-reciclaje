@@ -10,17 +10,17 @@ const nombreDe = (registro: Registro) => registro.nombre
 /** F4-05: gestión de catálogos. La API valida permisos y datos de nuevo. */
 export function Catalogos({ tipo }: { tipo: Tipo }) {
   const categorias = useCategorias()
-  const entidades = useEntidades(tipo === 'entidades')
+  const [busqueda, setBusqueda] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const entidades = useEntidades(tipo === 'entidades', pagina, busqueda)
   const guardar = useGuardarCatalogo(tipo)
   const cambiarEstado = useEstadoCatalogo(tipo)
   const consulta = tipo === 'categorias' ? categorias : entidades
-  const registros = (consulta.data ?? []) as Registro[]
+  const registros: Registro[] = tipo === 'categorias' ? categorias.data ?? [] : entidades.data?.datos ?? []
   const [editando, setEditando] = useState<Registro | null>(null)
   const [formulario, setFormulario] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
-  const [busqueda, setBusqueda] = useState('')
-  const [pagina, setPagina] = useState(1)
   const [campos, setCampos] = useState({
     nombre: '', codigo: '', color: '#235b39', icono: '', descripcion: '', destino: '',
     tipoEntidad: 'otra', correo: '',
@@ -62,6 +62,7 @@ export function Catalogos({ tipo }: { tipo: Tipo }) {
     try {
       await guardar.mutateAsync({ id: id || undefined, datos })
       setFormulario(false)
+      setPagina(1)
       setMensaje(editando ? 'Registro actualizado.' : 'Registro creado.')
     } catch (err) {
       setError(err instanceof ErrorApi ? err.message : 'No se pudo guardar el registro.')
@@ -79,8 +80,11 @@ export function Catalogos({ tipo }: { tipo: Tipo }) {
     }
   }
 
-  const visibles = registros.filter((r) => nombreDe(r).toLocaleLowerCase('es').includes(busqueda.toLocaleLowerCase('es')))
-  const paginas = Math.max(1, Math.ceil(visibles.length / 10))
+  const visibles = tipo === 'categorias'
+    ? registros.filter((r) => nombreDe(r).toLocaleLowerCase('es').includes(busqueda.toLocaleLowerCase('es')))
+    : registros
+  const total = tipo === 'categorias' ? visibles.length : entidades.data?.paginacion.total ?? 0
+  const paginas = Math.max(1, Math.ceil(total / 10))
   return (
     <>
       <div className="fila-titulo">
@@ -98,7 +102,7 @@ export function Catalogos({ tipo }: { tipo: Tipo }) {
         {consulta.isPending ? <p className="alerta">Cargando catálogo…</p> : <div className="tabla-envoltura">
           <table className="tabla"><thead><tr><th>Nombre</th><th>{tipo === 'categorias' ? 'Código / color' : 'Tipo / contacto'}</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>
-              {visibles.slice((pagina - 1) * 10, pagina * 10).map((r) =>
+              {(tipo === 'categorias' ? visibles.slice((pagina - 1) * 10, pagina * 10) : visibles).map((r) =>
                 <tr key={'categoria_residuo_id' in r ? r.categoria_residuo_id : r.entidad_administradora_id}>
                   <td><strong>{r.nombre}</strong></td>
                   <td>{'categoria_residuo_id' in r ? <>{r.codigo} · <span style={{ color: r.codigo_color }}>■</span> {r.codigo_color}</>
@@ -111,9 +115,9 @@ export function Catalogos({ tipo }: { tipo: Tipo }) {
               {!visibles.length && <tr><td colSpan={4} className="celda-vacia">No hay registros con esa búsqueda.</td></tr>}
             </tbody></table>
         </div>}
-        <div className="paginacion"><span>{visibles.length} registros · página {pagina} de {paginas}</span>
-          <button disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
-          <button disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button></div>
+        <div className="paginacion"><span>{total} registros · página {pagina} de {paginas}</span>
+          <button disabled={consulta.isFetching || pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</button>
+          <button disabled={consulta.isFetching || pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</button></div>
       </section>
       {formulario && <div className="catalogo-overlay" role="presentation">
         <section className="catalogo-dialogo" role="dialog" aria-modal="true" aria-labelledby="catalogo-titulo"
