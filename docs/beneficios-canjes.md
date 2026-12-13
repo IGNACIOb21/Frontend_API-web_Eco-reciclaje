@@ -76,9 +76,8 @@ Comprobado en navegador con MSW:
   F3-09, la migración `0007` y el SQL oficial `17_beneficios_vigencia.sql`.
 - Integrar permisos por entidad de F2-05 y generación de canjes de F3-07.
 - La imagen se referencia por URL; la subida de archivos espera su API.
-- El selector reutiliza el catálogo de entidades existente (primeras 100),
-  conservando como opción la entidad actual cuando no está en esa página.
-  La búsqueda/paginación completa del selector queda pendiente.
+- El selector de entidades busca por nombre y pagina el catálogo desde la API;
+  conserva la selección actual al cambiar de página o búsqueda.
 
 La verificación con MSW acredita el flujo del panel, no la integración completa
 con la app y PostgreSQL compartido.

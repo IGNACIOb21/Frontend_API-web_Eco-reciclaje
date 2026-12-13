@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useEntidades } from '../api/consultas'
+import { useQuery } from '@tanstack/react-query'
 import { useGuardarBeneficio, type Beneficio, type DatosBeneficio } from '../api/beneficios'
+import type { EntidadSimple, Paginado } from '../api/tipos'
+import { useAuth } from '../auth/AuthContext'
+import { pedir } from '../services/api'
 import { Modal } from './Modal'
 
 // El control muestra la zona local del navegador; la API siempre recibe ISO con zona.
@@ -31,7 +34,14 @@ export function FormularioBeneficio({ beneficio, alCerrar, alGuardar }: {
 }) {
   const [datos, setDatos] = useState(() => inicial(beneficio))
   const [error, setError] = useState('')
-  const entidades = useEntidades(true)
+  const [buscarEntidad, setBuscarEntidad] = useState('')
+  const [paginaEntidad, setPaginaEntidad] = useState(1)
+  const { sesion } = useAuth()
+  const entidades = useQuery({
+    queryKey: ['beneficio-selector', sesion?.usuarioId, paginaEntidad, buscarEntidad],
+    queryFn: () => pedir<Paginado<EntidadSimple>>('/admin/entidades',
+      { consulta: { pagina: paginaEntidad, por_pagina: 100, buscar: buscarEntidad || undefined } }),
+  })
   const guardar = useGuardarBeneficio()
   const cambiar = (campo: keyof typeof datos, valor: string) => setDatos((d) => ({ ...d, [campo]: valor }))
   const cerrar = () => { if (!guardar.isPending) alCerrar() }
@@ -87,16 +97,34 @@ export function FormularioBeneficio({ beneficio, alCerrar, alGuardar }: {
               value={datos.cantidad_disponible} onChange={(e) => cambiar('cantidad_disponible', e.target.value)} /></div>
         </div>
         <p className="pista">Los cupos son la capacidad total. Déjalos vacíos para no limitarla.</p>
+        <label htmlFor="beneficio-buscar-entidad">Buscar entidad por nombre</label>
+        <input id="beneficio-buscar-entidad" type="search" maxLength={100} value={buscarEntidad}
+          onChange={(e) => { setBuscarEntidad(e.target.value); setPaginaEntidad(1) }} />
         <label htmlFor="beneficio-entidad">Entidad</label>
         <select id="beneficio-entidad" required value={datos.entidad_administradora_id}
+          disabled={entidades.isPending || entidades.isError}
           onChange={(e) => cambiar('entidad_administradora_id', e.target.value)}>
           <option value="">Selecciona una entidad</option>
-          {beneficio && !entidades.data?.some((e) => e.entidad_administradora_id === beneficio.entidad_administradora_id) &&
-            <option value={beneficio.entidad_administradora_id}>{beneficio.entidad_nombre}</option>}
-          {entidades.data?.map((e) => <option key={e.entidad_administradora_id} value={e.entidad_administradora_id}>{e.nombre}</option>)}
+          {datos.entidad_administradora_id &&
+            !entidades.data?.datos.some((e) => String(e.entidad_administradora_id) === datos.entidad_administradora_id) &&
+            <option value={datos.entidad_administradora_id}>
+              {beneficio && String(beneficio.entidad_administradora_id) === datos.entidad_administradora_id
+                ? beneficio.entidad_nombre : `Entidad #${datos.entidad_administradora_id} (seleccionada)`}
+            </option>}
+          {entidades.data?.datos.map((e) => <option key={e.entidad_administradora_id}
+            value={e.entidad_administradora_id}>{e.nombre}</option>)}
         </select>
+        {entidades.isPending && <p role="status">Cargando entidades…</p>}
         {entidades.isError && <p className="texto-error" role="alert">No se pudieron cargar las entidades.
           {' '}<button type="button" className="accion" onClick={() => void entidades.refetch()}>Reintentar</button></p>}
+        {entidades.data && <div className="paginacion">
+          <span>Entidades: página {paginaEntidad} de {Math.max(1, Math.ceil(entidades.data.paginacion.total / 100))}
+            {!entidades.data.datos.length && ' · Sin resultados'}</span>
+          <button type="button" disabled={paginaEntidad === 1}
+            onClick={() => setPaginaEntidad(paginaEntidad - 1)}>Anterior</button>
+          <button type="button" disabled={paginaEntidad * 100 >= entidades.data.paginacion.total}
+            onClick={() => setPaginaEntidad(paginaEntidad + 1)}>Siguiente</button>
+        </div>}
         <label htmlFor="beneficio-imagen">URL de imagen</label>
         <input id="beneficio-imagen" type="url" maxLength={2048} placeholder="https://..."
           value={datos.imagen_url} onChange={(e) => cambiar('imagen_url', e.target.value)} />
