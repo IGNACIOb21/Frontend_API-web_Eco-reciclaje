@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ESTADOS_REPORTE, ESTADOS_TICKET, type EstadoReporte, type EstadoTicket } from '../api/tipos'
 import { useAlertas, useDetalleAlerta, useGestionModeracion, useGestionReportes, useModeracion, useReportes,
   type EstadoModeracion } from '../api/reportes'
@@ -28,7 +29,10 @@ function Paginacion({ pagina, total, alCambiar }: { pagina: number; total: numbe
 }
 
 function PanelReportes({ usuarioId }: { usuarioId: number }) {
-  const [vista, setVista] = useState<'reportes' | 'alertas' | 'moderacion'>('reportes')
+  const [parametros, setParametros] = useSearchParams()
+  const vista = parametros.get('vista') === 'alertas' ? 'alertas' :
+    parametros.get('vista') === 'moderacion' ? 'moderacion' : 'reportes'
+  const urgenteInicial = parametros.get('urgente') === '1'
   const [mensaje, setMensaje] = useState('')
   return <>
     <div className="eyebrow">F4-10 · Reportes, mantención y moderación</div>
@@ -38,13 +42,14 @@ function PanelReportes({ usuarioId }: { usuarioId: number }) {
       {(['reportes', 'alertas', 'moderacion'] as const).map((tipo) =>
         <button key={tipo} type="button" aria-pressed={vista === tipo}
           className={`boton ${vista === tipo ? '' : 'boton-secundario'}`}
-          onClick={() => { setVista(tipo); setMensaje('') }}>
+          onClick={() => { setParametros(tipo === 'reportes' ? {} : { vista: tipo }); setMensaje('') }}>
           {tipo === 'reportes' ? 'Reportes' : tipo === 'alertas' ? 'Alertas de mantención' : 'Moderar comentarios'}
         </button>)}
     </div>
     {mensaje && <p className="mensaje mensaje-exito" role="status">{mensaje}</p>}
     {vista === 'reportes' ? <BandejaReportes alInformar={setMensaje} /> :
-      vista === 'alertas' ? <BandejaAlertas usuarioId={usuarioId} alInformar={setMensaje} /> :
+      vista === 'alertas' ? <BandejaAlertas key={String(urgenteInicial)} usuarioId={usuarioId}
+        urgenteInicial={urgenteInicial} alInformar={setMensaje} /> :
         <BandejaModeracion alInformar={setMensaje} />}
   </>
 }
@@ -89,10 +94,12 @@ function BandejaReportes({ alInformar }: { alInformar: (s: string) => void }) {
   </section>
 }
 
-function BandejaAlertas({ usuarioId, alInformar }: { usuarioId: number; alInformar: (s: string) => void }) {
+function BandejaAlertas({ usuarioId, urgenteInicial, alInformar }: {
+  usuarioId: number; urgenteInicial: boolean; alInformar: (s: string) => void
+}) {
   const [pagina, setPagina] = useState(1)
   const [estado, setEstado] = useState<EstadoTicket | ''>('')
-  const [urgente, setUrgente] = useState(false)
+  const [urgente, setUrgente] = useState(urgenteInicial)
   const [id, setId] = useState<number | null>(null)
   const consulta = useAlertas(pagina, estado, urgente)
   return <>

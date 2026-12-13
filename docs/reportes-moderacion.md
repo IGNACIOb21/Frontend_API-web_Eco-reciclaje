@@ -11,6 +11,8 @@ peticiones, cache por usuario e invalidación tras escrituras.
   solo urgentes, detalle, asignación por ID de administrador, nota, inicio y
   resolución. Solo el asignado ve los botones de iniciar/resolver; el backend
   valida de nuevo. Al iniciar/resolver F3-10 actualiza el punto y deja auditoría.
+  Resumen cuenta las urgentes **abiertas** (pendientes y en proceso) y enlaza
+  a `/reportes?vista=alertas&urgente=1`, con la bandeja ya filtrada.
 - **Moderación:** comentarios pendientes ordenados por alertas, conteos por
   estado, paginación, mantener u ocultar con motivo obligatorio. El backend
   conserva el actor y la app excluye comentarios ocultos después del SQL 19.

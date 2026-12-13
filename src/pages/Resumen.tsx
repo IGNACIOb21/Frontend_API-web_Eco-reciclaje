@@ -85,19 +85,25 @@ function IndicadoresReportes({ usuarioId }: { usuarioId: number }) {
   const consulta = useQuery({
     queryKey: ['f4-10', usuarioId, 'resumen'],
     queryFn: async () => {
-      const [pendientes, alertasPendientes, alertasEnProceso, recientes] = await Promise.all([
+      const [pendientes, alertasPendientes, alertasEnProceso, urgentesPendientes,
+        urgentesEnProceso, recientes] = await Promise.all([
         pedir<Paginado<Reporte>>('/admin/reportes',
           { consulta: { estado: 'pendiente', pagina: 1, por_pagina: 1 } }),
         pedir<Paginado<Alerta>>('/admin/alertas',
           { consulta: { estado: 'pendiente', pagina: 1, por_pagina: 1 } }),
         pedir<Paginado<Alerta>>('/admin/alertas',
           { consulta: { estado: 'en_proceso', pagina: 1, por_pagina: 1 } }),
+        pedir<Paginado<Alerta>>('/admin/alertas',
+          { consulta: { estado: 'pendiente', urgente: 'true', pagina: 1, por_pagina: 1 } }),
+        pedir<Paginado<Alerta>>('/admin/alertas',
+          { consulta: { estado: 'en_proceso', urgente: 'true', pagina: 1, por_pagina: 1 } }),
         pedir<Paginado<Reporte>>('/admin/reportes',
           { consulta: { pagina: 1, por_pagina: 5 } }),
       ])
       return {
         pendientes: pendientes.paginacion.total,
         alertasAbiertas: alertasPendientes.paginacion.total + alertasEnProceso.paginacion.total,
+        urgentesAbiertas: urgentesPendientes.paginacion.total + urgentesEnProceso.paginacion.total,
         recientes: recientes.datos,
       }
     },
@@ -126,6 +132,11 @@ function IndicadoresReportes({ usuarioId }: { usuarioId: number }) {
         <span className="resumen-etiqueta">Alertas abiertas</span>
         <strong className="resumen-numero">{datos?.alertasAbiertas ?? '—'}</strong>
         <small>Pendientes y en proceso</small>
+      </Link>
+      <Link to="/reportes?vista=alertas&urgente=1" className="resumen-tarjeta resumen-enlace">
+        <span className="resumen-etiqueta">Alertas urgentes</span>
+        <strong className="resumen-numero">{datos?.urgentesAbiertas ?? '—'}</strong>
+        <small>Abiertas · ver bandeja urgente</small>
       </Link>
     </div>
     {datos && <div className="contenido-caja">
