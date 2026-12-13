@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import type { Alerta, Comentario, Reporte } from '../api/reportes'
 import type { UsuarioActual } from '../api/tipos'
 import { API_BASE } from '../config'
+import { USUARIOS } from './datos'
 
 const error = (status: number, codigo: string, mensaje: string) =>
   HttpResponse.json({ error: { codigo, mensaje, detalles: null } }, { status })
@@ -88,6 +89,15 @@ export function crearHandlersReportes(usuarioDelToken: (request: Request) => Usu
         (!urgente || String(a.urgente) === urgente))
         .sort((a, b) => Number(b.urgente) - Number(a.urgente) ||
           b.fecha_creacion.localeCompare(a.fecha_creacion)), request)
+    }),
+    http.get(`${API_BASE}/admin/alertas/administradores`, ({ request }) => {
+      const denegado = autorizar(request); if (denegado) return denegado
+      const buscar = new URL(request.url).searchParams.get('buscar')?.trim().toLowerCase() ?? ''
+      if (buscar.length > 100) return error(422, 'DATOS_INVALIDOS', 'Búsqueda demasiado larga.')
+      return paginar(USUARIOS.filter((u) =>
+        u.roles.some((r) => ['administrador', 'super_admin'].includes(r)) &&
+        (!buscar || u.nombre_usuario.toLowerCase().includes(buscar) || String(u.usuario_id) === buscar))
+        .map((u) => ({ usuario_id: u.usuario_id, nombre_usuario: u.nombre_usuario })), request)
     }),
     http.get(`${API_BASE}/admin/alertas/:id`, ({ request, params }) => {
       const denegado = autorizar(request); if (denegado) return denegado

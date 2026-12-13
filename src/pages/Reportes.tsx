@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ESTADOS_REPORTE, ESTADOS_TICKET, type EstadoReporte, type EstadoTicket } from '../api/tipos'
+import { useQuery } from '@tanstack/react-query'
+import { ESTADOS_REPORTE, ESTADOS_TICKET, type EstadoReporte, type EstadoTicket, type Paginado } from '../api/tipos'
 import { useAlertas, useDetalleAlerta, useGestionModeracion, useGestionReportes, useModeracion, useReportes,
   type EstadoModeracion } from '../api/reportes'
 import { useAuth } from '../auth/AuthContext'
 import { Modal } from '../components/Modal'
+import { pedir } from '../services/api'
 
 const fecha = (iso: string | null) => iso ? new Date(iso).toLocaleString('es-CL') : '—'
 const MODERACION: EstadoModeracion[] = ['pendiente', 'mantenido', 'oculto']
+interface AdministradorAsignable { usuario_id: number; nombre_usuario: string }
 
 export function Reportes() {
   const { sesion } = useAuth()
@@ -142,9 +145,17 @@ function DetalleAlerta({ id, usuarioId, alCerrar, alInformar }: {
   const consulta = useDetalleAlerta(id)
   const gestion = useGestionReportes()
   const [adminId, setAdminId] = useState('')
+  const [buscarAdmin, setBuscarAdmin] = useState('')
+  const [paginaAdmin, setPaginaAdmin] = useState(1)
   const [nota, setNota] = useState('')
   const [error, setError] = useState('')
   const alerta = consulta.data
+  const administradores = useQuery({
+    queryKey: ['alertas', usuarioId, 'administradores', paginaAdmin, buscarAdmin],
+    queryFn: () => pedir<Paginado<AdministradorAsignable>>('/admin/alertas/administradores',
+      { consulta: { pagina: paginaAdmin, por_pagina: 20, buscar: buscarAdmin || undefined } }),
+    enabled: alerta?.estado_ticket === 'pendiente',
+  })
   async function enviar(e: FormEvent, tipo: 'asignar' | 'iniciar' | 'resolver' | 'editar') {
     e.preventDefault()
     setError('')
@@ -173,10 +184,37 @@ function DetalleAlerta({ id, usuarioId, alCerrar, alInformar }: {
             {alerta.notas_mantenimiento && <p>Nota: {alerta.notas_mantenimiento}</p>}
             {alerta.fecha_resolucion && <p>Resuelta: {fecha(alerta.fecha_resolucion)}</p>}
             {alerta.estado_ticket === 'pendiente' && <form onSubmit={(e) => void enviar(e, 'asignar')}>
-              <label htmlFor="alerta-admin">ID del administrador responsable</label>
-              <input id="alerta-admin" type="number" min={1} step={1} required value={adminId}
-                onChange={(e) => setAdminId(e.target.value)} />
-              <button className="boton" type="submit" disabled={gestion.isPending}>Asignar</button>
+              <label htmlFor="alerta-buscar-admin">Buscar administrador por nombre o ID</label>
+              <input id="alerta-buscar-admin" type="search" maxLength={100} value={buscarAdmin}
+                onChange={(e) => { setBuscarAdmin(e.target.value); setPaginaAdmin(1) }} />
+              <label htmlFor="alerta-admin">Administrador responsable</label>
+              <select id="alerta-admin" required value={adminId}
+                disabled={administradores.isPending || administradores.isError || gestion.isPending}
+                onChange={(e) => setAdminId(e.target.value)}>
+                <option value="">Selecciona un administrador</option>
+                {adminId && !administradores.data?.datos.some((a) => String(a.usuario_id) === adminId) &&
+                  <option value={adminId}>Administrador #{adminId} (seleccionado)</option>}
+                {administradores.data?.datos.map((a) => <option key={a.usuario_id} value={a.usuario_id}>
+                  {a.nombre_usuario} · #{a.usuario_id}
+                </option>)}
+              </select>
+              {administradores.isPending && <p role="status">Cargando administradores…</p>}
+              {administradores.isError && <p className="texto-error" role="alert">
+                No se pudieron cargar los administradores.{' '}
+                <button type="button" className="accion" onClick={() => void administradores.refetch()}>
+                  Reintentar</button>
+              </p>}
+              {administradores.data && <div className="paginacion">
+                <span>Administradores: página {paginaAdmin} de
+                  {' '}{Math.max(1, Math.ceil(administradores.data.paginacion.total / 20))}
+                  {!administradores.data.datos.length && ' · Sin resultados'}</span>
+                <button type="button" disabled={paginaAdmin === 1}
+                  onClick={() => setPaginaAdmin(paginaAdmin - 1)}>Anterior</button>
+                <button type="button" disabled={paginaAdmin * 20 >= administradores.data.paginacion.total}
+                  onClick={() => setPaginaAdmin(paginaAdmin + 1)}>Siguiente</button>
+              </div>}
+              <button className="boton" type="submit" disabled={gestion.isPending || !adminId ||
+                administradores.isPending || administradores.isError}>Asignar</button>
             </form>}
             {['pendiente', 'en_proceso'].includes(alerta.estado_ticket) && <>
               <label htmlFor="alerta-nota">Nota de mantenimiento</label>

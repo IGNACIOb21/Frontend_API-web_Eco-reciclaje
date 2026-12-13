@@ -8,7 +8,8 @@ peticiones, cache por usuario e invalidación tras escrituras.
   alerta una sola vez. `foto_disponible` no es una imagen: no se muestra la
   ruta privada de Storage ni se inventa una URL sin firma. F2-07 queda pendiente.
 - **Alertas:** urgentes primero (tipo `danio_estructura`), filtro de estado y
-  solo urgentes, detalle, asignación por ID de administrador, nota, inicio y
+  solo urgentes, detalle, selector de administradores activos con búsqueda y
+  paginación, nota, inicio y
   resolución. Solo el asignado ve los botones de iniciar/resolver; el backend
   valida de nuevo. Al iniciar/resolver F3-10 actualiza el punto y deja auditoría.
   Resumen cuenta las urgentes **abiertas** (pendientes y en proceso) y enlaza
@@ -38,6 +39,5 @@ alertas, flujo de alerta y moderación, además de acceso por entidad sin
 consultas automáticas. `npm run build` y `npm run lint` pasan (advertencias
 previas del proyecto).
 
-**Pendiente:** fotos firmadas F2-07, permisos definitivos F2-05, selectores de
-administradores con búsqueda (hoy se introduce su ID), pruebas con API real,
+**Pendiente:** fotos firmadas F2-07, permisos definitivos F2-05, pruebas con API real,
 SQL oficial y app. El simulador no sustituye la integración de punta a punta.
