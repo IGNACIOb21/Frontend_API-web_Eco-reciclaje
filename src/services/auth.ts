@@ -1,33 +1,28 @@
 // Autenticación: los mismos endpoints que la app (registro, verificación, login).
-// Todos pueden tener cuenta; solo los roles de personal (matriz de F0-03) entran al panel.
+// Todos pueden tener cuenta; solo el rol "administrador" entra al panel (F2-05 / F4-02: un solo rol de panel).
 import type { PeticionLogin, RespuestaTokens, UsuarioActual } from '../api/tipos'
 import { pedir } from './api'
 
-export type Alcance = 'plataforma' | 'entidad' | 'operador' | 'trabajador'
+/** Único rol con acceso al panel. Es el mismo que exige la API (requerirAdministrador). */
+export const ROL_PANEL = 'administrador'
 
 export interface Sesion {
   usuarioId: number
   nombreUsuario: string
   correo: string
   roles: string[]
-  alcance: Alcance
-  entidadId: number | null
 }
 
-// Rol → alcance en el panel. "administrador" es el nombre que hoy existe en la base;
-// se mantiene mientras no se migre a los roles de F0-03.
-const ALCANCE_POR_ROL: [string, Alcance][] = [
-  ['super_admin', 'plataforma'],
-  ['administrador', 'plataforma'],
-  ['admin_entidad', 'entidad'],
-  ['operador', 'operador'],
-  ['trabajador', 'trabajador'],
-]
-
-export function alcanceDe(roles: string[]): Alcance | null {
-  for (const [rol, alcance] of ALCANCE_POR_ROL) if (roles.includes(rol)) return alcance
-  return null // ciudadano u otro: no entra al panel
+const NOMBRE_ROL: Record<string, string> = {
+  administrador: 'Administrador',
+  ciudadano: 'Ciudadano',
+  trabajador: 'Trabajador',
 }
+
+export const nombreDeRol = (rol: string) => NOMBRE_ROL[rol] ?? rol
+
+/** true si la persona puede entrar al panel. */
+export const esAdministrador = (roles: string[]) => roles.includes(ROL_PANEL)
 
 // ---------- Adaptador para unificar con la API real ----------
 // Acepta los nombres de campo más comunes, para que el panel funcione aunque la API
@@ -69,15 +64,8 @@ export function cerrarSesionApi(tokenRefresco: string | undefined) {
   return pedir<void>('/auth/logout', { method: 'POST', cuerpo: { refresh_token: tokenRefresco }, sinRenovar: true })
 }
 
-export function aSesion(u: UsuarioActual, alcance: Alcance): Sesion {
-  return {
-    usuarioId: u.usuario_id,
-    nombreUsuario: u.nombre_usuario,
-    correo: u.correo_electronico,
-    roles: u.roles,
-    alcance,
-    entidadId: u.entidad_administradora_id,
-  }
+export function aSesion(u: UsuarioActual): Sesion {
+  return { usuarioId: u.usuario_id, nombreUsuario: u.nombre_usuario, correo: u.correo_electronico, roles: u.roles }
 }
 
 // ---------- Crear cuenta y verificar el correo ----------
@@ -126,4 +114,16 @@ export function olvidarContrasenaPendiente() {
 
 export function reenviarCodigo(correo_electronico: string) {
   return pedir<void>('/auth/reenviar-codigo', { method: 'POST', cuerpo: { correo_electronico }, sinRenovar: true })
+}
+
+// ---------- Recuperar la contraseña ----------
+
+/** Pide el enlace para elegir contraseña nueva. La API responde 204 siempre, exista o no el correo. */
+export function recuperarContrasena(correo_electronico: string) {
+  return pedir<void>('/auth/recuperar-contrasena', { method: 'POST', cuerpo: { correo_electronico }, sinRenovar: true })
+}
+
+/** Cambia la contraseña con el token del enlace (sirve una sola vez). Cierra las demás sesiones de la cuenta. */
+export function restablecerContrasena(token: string, contrasena_nueva: string) {
+  return pedir<void>('/auth/restablecer-contrasena', { method: 'POST', cuerpo: { token, contrasena_nueva }, sinRenovar: true })
 }

@@ -4,9 +4,7 @@ import type { CategoriaResiduo, EntidadAdministradora, EstadoOperativo, PuntoRec
 export const CONTRASENA_DEMO = 'rebin1234'
 
 export const USUARIOS: UsuarioActual[] = [
-  { usuario_id: 1, nombre_usuario: 'superadmin', correo_electronico: 'superadmin@rebin.cl', roles: ['ciudadano', 'super_admin'], entidad_administradora_id: null },
-  { usuario_id: 2, nombre_usuario: 'muni_providencia', correo_electronico: 'entidad@rebin.cl', roles: ['ciudadano', 'admin_entidad'], entidad_administradora_id: 1 },
-  { usuario_id: 3, nombre_usuario: 'operador1', correo_electronico: 'operador@rebin.cl', roles: ['ciudadano', 'operador'], entidad_administradora_id: null },
+  { usuario_id: 1, nombre_usuario: 'admin', correo_electronico: 'admin@rebin.cl', roles: ['administrador', 'ciudadano'], entidad_administradora_id: null },
   { usuario_id: 4, nombre_usuario: 'prueba1', correo_electronico: 'ciudadano@rebin.cl', roles: ['ciudadano'], entidad_administradora_id: null },
 ]
 

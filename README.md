@@ -28,15 +28,15 @@ npm run dev          # http://localhost:5173
 | `VITE_API_URL` | URL de la API, sin `/api/v1` (por ejemplo, `http://localhost:3000`) |
 | `VITE_API_SIMULADA` | `true` = responde el simulador (MSW) con datos falsos · `false` = API real |
 
+Para probar sin API, con el simulador: `npm run dev -- --mode simulado` (usa `.env.simulado`, que solo trae `VITE_API_SIMULADA=true`).
+
 > Nunca poner secretos en el `.env` del panel: todo lo que empieza con `VITE_` termina en el navegador.
 
 ### Usuarios del simulador (contraseña `rebin1234`)
 
-| Correo | Rol (F0-03) | Qué ve |
+| Correo | Rol | Qué ve |
 |---|---|---|
-| `superadmin@rebin.cl` | super_admin | Todo |
-| `entidad@rebin.cl` | admin_entidad | Solo lo de su entidad (8 de 38 puntos) |
-| `operador@rebin.cl` | operador | Resumen, Reportes y Depósitos |
+| `admin@rebin.cl` | administrador | Todo el panel |
 | `ciudadano@rebin.cl` | ciudadano | No entra al panel |
 
 ## Checklist de F4-01
@@ -62,6 +62,13 @@ Rutas bajo `/api/v1`; las del panel, bajo `/api/v1/admin/...`. Esta tabla reflej
 | `GET /admin/puntos` | `?pagina&por_pagina&orden&buscar&estado_operativo&comuna&categoria_residuo_id` | `{ datos[], paginacion: { pagina, por_pagina, total } }` |
 | `GET /admin/categorias` | Bearer | `{ datos[] }` |
 | `GET /admin/entidades` | `?pagina&por_pagina` | `{ datos[], paginacion }` |
+| `POST /auth/recuperar-contrasena` | `{ correo_electronico }` | `204` siempre, exista o no el correo. El correo trae `…/restablecer-contrasena#token=…` |
+| `POST /auth/restablecer-contrasena` | `{ token, contrasena_nueva }` | `204`. Token de un solo uso; cierra las demás sesiones. `422 TOKEN_INVALIDO` o contraseña débil (esta no gasta el token) |
+| `GET /admin/usuarios` | `?pagina&por_pagina&orden&buscar&rol&activo` | `{ datos[], paginacion }` |
+| `GET /admin/usuarios/:id` | Bearer | `{ datos }` con `auditoria_reciente[]` |
+| `POST /admin/usuarios/:id/desactivar` · `/activar` | Bearer | `{ datos }` (409 si es uno mismo o el último administrador) |
+| `POST /admin/usuarios/:id/roles` `{ rol: "administrador" }` | Bearer | `201 { datos }` (409 `YA_ES_ADMINISTRADOR`; otro rol: 422 `ROL_NO_GESTIONABLE`) |
+| `DELETE /admin/usuarios/:id/roles/administrador` | Bearer | `{ datos }` (el rol va por nombre o por `rol_id`; 409 `ULTIMO_ADMINISTRADOR`) |
 
 - Errores: `{ error: { codigo, mensaje, detalles } }`, con los códigos 401, 403, 404, 409, 422 y 429.
 - Fechas en ISO 8601 UTC. El panel las muestra en hora de Chile.
@@ -92,12 +99,28 @@ Las pantallas de acceso vienen de `FrontEndRebinLogin` (Joaquín) y usan el clie
 | `/login` | Iniciar sesión (con "mantener la sesión") |
 | `/crear-cuenta` | Crear cuenta: la API envía un código al correo |
 | `/verificar-correo` | Escribir el código de 6 dígitos o pedir uno nuevo |
+| `/recuperar-contrasena` | Pide el enlace para elegir una contraseña nueva (siempre confirma, exista o no la cuenta) |
+| `/restablecer-contrasena#token=…` | Elegir la contraseña nueva. El token se lee del `#` y se borra de la barra de direcciones |
 | `/cuenta` | Cuenta de quien no es personal (ciudadanos) |
+
+**Política de sesión (F4-02):** ningún token se guarda en `localStorage` ni `sessionStorage`; ambos viven solo en memoria. Al recargar la página hay que iniciar sesión otra vez (por eso ya no existe "mantener la sesión"). Para conservar la sesión sin tokens en JavaScript, la salida es una cookie `HttpOnly` emitida por la API (cambio pendiente en el backend).
+
+**Menú (F4-02):** el panel tiene un solo rol, `administrador` (el mismo que exige la API con `requerirAdministrador`). Quien lo tiene ve todas las secciones; quien no, va a `/cuenta`. Si la sesión vence, cualquier 401 sin renovación posible lleva al login.
+
+**Usuarios y roles (`/usuarios`):** lista, búsqueda, detalle con actividad reciente, activar/desactivar y dar/quitar el rol de administrador. Versión inicial con los estilos actuales; no está en el simulador (MSW), solo en la API real.
+
+**Reglas de puntuación (`/reglas`, F4-06):** vista previa ("¿cuántos puntos da esto hoy?"), tabla de reglas con filtros y aviso de traslapes, formulario para crear y editar (revisa el traslape antes de guardar y explica cuándo se crea una versión nueva en vez de reescribir la regla) y edición de niveles.
+
+**Depósitos (`/depositos`, F4-08):** cola de depósitos por revisar con señales de sospecha, detalle con foto, señales explicadas e historial del usuario, motivo con atajos rápidos, aprobar o rechazar uno o varios a la vez. Atajos de teclado: `J`/`K` (o flechas) para moverse, `A` aprobar, `R` rechazar (con el motivo escrito) y `X` marcar para el lote. Al revisar uno, pasa solo al siguiente.
+
+**Estadísticas (`/estadisticas`, F4-13):** rangos rápidos y fechas, filtro por entidad y agrupación (día, semana, mes); cifras del periodo; columnas apiladas de reciclaje por categoría (reciclajes, kilos o artículos), líneas de puntos emitidos vs. canjeados y barras de reportes y beneficios. Cada gráfico tiene tooltip y su botón "Exportar CSV"; "Ver como tablas" muestra los mismos datos en tablas (para quien no distingue los colores). Gráficos en SVG propio (`src/components/Graficos.tsx`), con una paleta validada para daltonismo.
+
+Reglas, depósitos y estadísticas también funcionan en el simulador (`src/mocks/panel.ts`), con datos generados.
 
 Al iniciar sesión, el personal entra al panel y el resto va a `/cuenta`. Los estilos están en `src/auth/auth.css` y solo se aplican dentro de `.auth`, así que no afectan al panel.
 
 ## Relación con otras tarjetas
 
-- **F4-02 (Login, sesión y rutas por rol, de Joaquín):** aquí hay un login **provisorio sin diseño** (`src/pages/Login.tsx`), solo para poder probar el panel. Su pantalla de login lo reemplaza y llama a `useAuth().entrar(correo, contrasena, recordar)`. Quedan pendientes para F4-02: recuperar contraseña, la pantalla de 403, la política final de almacenamiento del token y la matriz oficial de F0-03.
+- **F4-02 (Login, sesión y rutas por rol, de Joaquín):** aquí hay un login **provisorio sin diseño** (`src/pages/Login.tsx`), solo para poder probar el panel. Su pantalla de login lo reemplaza y llama a `useAuth().entrar(correo, contrasena, recordar)`. Ya están: recuperar contraseña y la política de almacenamiento del token (solo memoria). El menú ya usa un solo rol de panel (`administrador`).
 - **F4-03:** ya existe el tema visual (colores y tipografías de Rebin) y una tabla básica. Faltan los componentes reutilizables y la guía visual.
-- **F4-04:** ya están el menú por rol y las pantallas "en construcción". Falta conectarlo a la API real.
+- **F4-04:** ya están el menú y las pantallas "en construcción". Falta conectarlo a la API real.

@@ -1,6 +1,6 @@
 // Login de Joaquín (F4-02), traído de FrontEndRebinLogin. Reemplaza al login provisorio.
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { AuthLayout, AvisoLento, Campo, CampoClave, detallesDe, useLento } from '../components/AuthUI'
 import { API_SIMULADA } from '../config'
@@ -12,9 +12,10 @@ type Campos = { correo_electronico?: string; contrasena?: string }
 export function Login() {
   const { entrar, aviso } = useAuth()
   const navigate = useNavigate()
+  // Aviso que deja otra pantalla (por ejemplo, "tu contraseña se actualizó") al mandar a la persona a iniciar sesión.
+  const avisoRuta = (useLocation().state as { aviso?: string } | null)?.aviso
   const [correo, setCorreo] = useState('')
   const [contrasena, setContrasena] = useState('')
-  const [recordar, setRecordar] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Campos>({})
@@ -33,7 +34,7 @@ export function Login() {
     setEnviando(true)
     try {
       // Al iniciar sesión, SoloVisitantes lleva al panel (personal) o a /cuenta (ciudadanos).
-      await entrar(correo.trim(), contrasena, recordar)
+      await entrar(correo.trim(), contrasena)
     } catch (err) {
       if (err instanceof ErrorApi && err.codigo === 'CORREO_NO_VERIFICADO') {
         // La contraseña era correcta: se lleva a la persona a escribir el código (sin volver a pedirla).
@@ -56,7 +57,7 @@ export function Login() {
         <h1>Iniciar sesión</h1>
         <p className="lead">Entra con tu correo y tu contraseña.</p>
 
-        {aviso && <div className="notice" role="status">{aviso}</div>}
+        {(aviso ?? avisoRuta) && <div className="notice" role="status">{aviso ?? avisoRuta}</div>}
 
         <Campo id="correo" etiqueta="Correo electrónico" error={campos.correo_electronico}>
           <input
@@ -69,10 +70,9 @@ export function Login() {
         <CampoClave id="clave" etiqueta="Contraseña" valor={contrasena} onCambio={setContrasena}
           error={campos.contrasena} autoComplete="current-password" />
 
-        <label className="check">
-          <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />
-          Mantener la sesión iniciada en este equipo
-        </label>
+        <p className="cambio" style={{ textAlign: 'right', margin: '-4px 0 10px' }}>
+          <Link to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
+        </p>
 
         {error && <div className="alert" role="alert">{error}</div>}
         {enviando && lento && <AvisoLento />}
@@ -85,7 +85,7 @@ export function Login() {
         </p>
         {API_SIMULADA && (
           <div className="notice" role="note">
-            Modo simulado (contraseña rebin1234): superadmin@rebin.cl, entidad@rebin.cl, operador@rebin.cl, ciudadano@rebin.cl
+            Modo simulado (contraseña rebin1234): admin@rebin.cl (administrador), ciudadano@rebin.cl
           </div>
         )}
       </form>

@@ -37,7 +37,8 @@ export const ESTADOS_TICKET = ['pendiente', 'en_proceso', 'resuelto', 'cancelado
 export type EstadoTicket = (typeof ESTADOS_TICKET)[number]
 
 // ---------- Roles (F0-03) ----------
-export const ROLES = ['ciudadano', 'super_admin', 'admin_entidad', 'operador', 'trabajador'] as const
+// Un solo rol de panel: "administrador". "ciudadano" y "trabajador" son de la app.
+export const ROLES = ['ciudadano', 'administrador', 'trabajador'] as const
 export type Rol = (typeof ROLES)[number]
 
 // ---------- Autenticación ----------
@@ -117,4 +118,225 @@ export interface NuevoPunto {
   coordenada_longitud: number
   entidad_administradora_id: number
   materiales: number[]
+}
+
+// ---------- Usuarios y administradores (GET/POST /admin/usuarios, F3-12) ----------
+export interface UsuarioAdmin {
+  usuario_id: number
+  nombre_usuario: string
+  correo_electronico: string | null
+  activo: boolean
+  correo_verificado: boolean
+  /** Bloqueada por demasiados intentos fallidos de login (se libera sola, o al activarla/restablecer la contraseña). */
+  bloqueado: boolean
+  roles: string[]
+}
+
+export interface MovimientoAuditoria {
+  auditoria_id: number
+  accion: string
+  /** Quién hizo la acción (null si la cuenta fue borrada). */
+  actor_id: number | null
+  entidad: string | null
+  entidad_id: string | null
+  creado_en: string
+}
+
+export interface DetalleUsuario extends UsuarioAdmin {
+  intentos_fallidos: number
+  bloqueado_hasta: string | null
+  tiene_contrasena: boolean
+  auditoria_reciente: MovimientoAuditoria[]
+}
+
+export interface FiltrosUsuarios {
+  pagina?: number
+  por_pagina?: number
+  orden?: string // nombre | correo | id, con "-" para invertir
+  buscar?: string
+  rol?: string
+  activo?: 'true' | 'false'
+}
+
+export type AccionUsuario = 'desactivar' | 'activar' | 'dar-administrador' | 'quitar-administrador'
+
+// ---------- Reglas de puntuación y niveles (F3-07) ----------
+export interface Regla {
+  regla_puntuacion_id: number
+  categoria_residuo_id: number
+  nombre_categoria: string
+  /** null = regla general (vale para las entidades sin regla propia). */
+  entidad_administradora_id: number | null
+  nombre_entidad: string | null
+  puntos_unitarios: number
+  fecha_inicio_vigencia: string // AAAA-MM-DD
+  fecha_fin_vigencia: string | null
+  activa: boolean
+  vigente: boolean
+  reemplaza_a: number | null
+  depositos: number
+}
+
+export interface FiltrosReglas {
+  pagina?: number
+  por_pagina?: number
+  categoria_residuo_id?: number
+  entidad_administradora_id?: number | 'general'
+  activa?: 'true' | 'false'
+}
+
+export interface NuevaRegla {
+  categoria_residuo_id: number
+  entidad_administradora_id: number | null
+  puntos_unitarios: number
+  fecha_inicio_vigencia?: string
+  fecha_fin_vigencia: string | null
+}
+
+export interface CambiosRegla {
+  puntos_unitarios?: number
+  fecha_inicio_vigencia?: string
+  fecha_fin_vigencia?: string | null
+}
+
+export interface VistaPrevia {
+  fecha: string
+  cantidad: number
+  regla: Regla | null
+  usa_regla_general: boolean
+  puntos: number
+}
+
+export interface Nivel {
+  nivel_id: number
+  nombre: string
+  puntos_minimos: number
+  descripcion: string | null
+}
+
+// ---------- Depósitos (F3-08) ----------
+/** Mismos valores que reciclaje.estado_validacion en la base del equipo. */
+export const ESTADOS_DEPOSITO = ['en_revision', 'aprobado', 'rechazado'] as const
+export type EstadoDeposito = (typeof ESTADOS_DEPOSITO)[number]
+export type Senal = 'distancia' | 'frecuencia' | 'foto_duplicada' | 'cantidad_atipica'
+
+export interface Deposito {
+  reciclaje_id: number
+  usuario_id: number
+  nombre_usuario: string
+  punto_reciclaje_id: number | null
+  nombre_punto: string | null
+  categoria_residuo_id: number
+  nombre_categoria: string
+  cantidad_articulos: number
+  peso_kg: number | null
+  puntos_obtenidos: number
+  fecha_reciclaje: string
+  estado_validacion: EstadoDeposito
+  motivo_rechazo: string | null
+  revisado_por: number | null
+  revisado_por_nombre: string | null
+  revisado_en: string | null
+  tiene_foto: boolean
+  distancia_m: number | null
+  depositos_24h: number
+  fotos_repetidas: number
+  mediana_categoria: number | null
+  senales: Senal[]
+}
+
+export interface ResumenDepositosUsuario {
+  total: number
+  aprobados: number
+  rechazados: number
+  por_revisar: number
+  ultimas_24h: number
+  ultimos_7_dias: number
+  saldo_puntos: number
+}
+
+export interface DetalleDeposito extends Deposito {
+  foto_url_firmada: string | null
+  historial_usuario: { resumen: ResumenDepositosUsuario; datos: Deposito[] } | null
+}
+
+export interface ListaDepositos extends Paginado<Deposito> {
+  umbrales: { distancia_maxima_m: number; frecuencia_maxima_24h: number; factor_cantidad_atipica: number }
+}
+
+export interface FiltrosDepositos {
+  pagina?: number
+  por_pagina?: number
+  estado?: EstadoDeposito | 'por_revisar' | 'todos'
+  punto_reciclaje_id?: number
+  usuario_id?: number
+  desde?: string
+  hasta?: string
+  con_senales?: 'true' | 'false'
+}
+
+export interface ResultadoRevision {
+  reciclaje_id: number
+  estado_validacion: EstadoDeposito
+  ajuste_puntos: number
+  saldo_usuario: number
+}
+
+export interface ResultadoLote {
+  procesados: number
+  con_error: number
+  resultados: { reciclaje_id: number; ok: boolean; error?: string }[]
+}
+
+// ---------- Estadísticas (F3-18) ----------
+export type Agrupacion = 'dia' | 'semana' | 'mes'
+
+export interface FiltrosEstadisticas {
+  desde?: string
+  hasta?: string
+  entidad_administradora_id?: number
+  agrupar?: Agrupacion
+}
+
+export interface ResumenEstadisticas {
+  periodo: { desde: string; hasta: string; entidad_administradora_id: number | null }
+  usuarios_activos: number
+  cuentas_activas: number
+  reciclajes: number
+  articulos: number
+  kilos: number
+  puntos_emitidos: number
+  puntos_canjeados: number
+  canjes: number
+  reportes_abiertos: number
+  tickets_pendientes: number
+  depositos_por_revisar: number
+}
+
+export interface FilaReciclajeCategoria {
+  periodo: string
+  categoria_residuo_id: number
+  nombre_categoria: string
+  reciclajes: number
+  articulos: number
+  kilos: number
+}
+
+export interface FilaPuntos {
+  periodo: string
+  emitidos: number
+  canjeados: number
+}
+
+export interface FilaBeneficio {
+  canjeo_beneficio_id: number
+  nombre_beneficio: string
+  nombre_entidad: string | null
+  canjes: number
+  puntos: number
+}
+
+export interface EstadisticasReportes {
+  abiertos: { estado_reporte: string; tipo_reporte: string; reportes: number }[]
+  nuevos: { periodo: string; reportes: number }[]
 }

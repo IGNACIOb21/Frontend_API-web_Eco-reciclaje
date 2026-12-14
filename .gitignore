@@ -27,6 +27,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# sin secretos: solo activa el simulador (npm run dev -- --mode simulado)
+!.env.simulado
 
 # proyecto anterior (respaldo local)
 _anterior/

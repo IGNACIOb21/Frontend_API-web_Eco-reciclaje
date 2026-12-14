@@ -7,6 +7,10 @@ import { CATEGORIAS, CONTRASENA_DEMO, ENTIDADES, PUNTOS, USUARIOS } from './dato
 
 const DURACION_ACCESO_MS = 15 * 60 * 1000
 
+// Enlaces de recuperación pendientes (token → usuario) y contraseñas que la API real rechaza por débiles.
+const tokensRecuperacion = new Map<string, number>()
+const CONTRASENAS_DEBILES = ['12345678', 'password', 'contrasena', 'qwerty123', 'rebin123', 'admin123']
+
 const errorApi = (estado: number, codigo: string, mensaje: string, detalles?: unknown) =>
   HttpResponse.json({ error: { codigo, mensaje, detalles } }, { status: estado })
 
@@ -38,8 +42,7 @@ function usuarioDelToken(request: Request): UsuarioActual | null {
   return USUARIOS.find((u) => u.usuario_id === Number(id)) ?? null
 }
 
-const esPersonal = (u: UsuarioActual) =>
-  u.roles.some((r) => ['super_admin', 'administrador', 'admin_entidad', 'operador', 'trabajador'].includes(r))
+const esPersonal = (u: UsuarioActual) => u.roles.includes('administrador')
 
 function paginar<T>(lista: T[], url: URL) {
   const pagina = Math.max(1, Number(url.searchParams.get('pagina') ?? 1))
@@ -83,6 +86,36 @@ export const handlers = [
     return HttpResponse.json(u)
   }),
 
+  // Recuperar contraseña: como la API real, responde 204 exista o no el correo. El "correo" es un enlace en la consola.
+  http.post(`${API_BASE}/auth/recuperar-contrasena`, async ({ request }) => {
+    await delay(400)
+    const { correo_electronico } = (await request.json().catch(() => ({}))) as { correo_electronico?: string }
+    const u = USUARIOS.find((x) => x.correo_electronico === correo_electronico?.trim().toLowerCase())
+    if (u) {
+      const token = `simulado-${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, '')
+      tokensRecuperacion.set(token, u.usuario_id)
+      console.info(`[Simulador] Enlace de recuperación para ${u.correo_electronico}: ${location.origin}/restablecer-contrasena#token=${token}`)
+    }
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post(`${API_BASE}/auth/restablecer-contrasena`, async ({ request }) => {
+    await delay(400)
+    const { token, contrasena_nueva } = (await request.json().catch(() => ({}))) as { token?: string; contrasena_nueva?: string }
+    if (!token || !contrasena_nueva || contrasena_nueva.length < 8) {
+      return errorApi(422, 'DATOS_INVALIDOS', 'Hay datos que corregir', { contrasena_nueva: ['La contraseña debe tener al menos 8 caracteres'] })
+    }
+    if (!tokensRecuperacion.has(token)) return errorApi(422, 'TOKEN_INVALIDO', 'El enlace no es válido o venció. Pide uno nuevo')
+    // Una contraseña débil no gasta el token (igual que la API real).
+    if (CONTRASENAS_DEBILES.includes(contrasena_nueva.toLowerCase())) {
+      return errorApi(422, 'DATOS_INVALIDOS', 'Hay datos que corregir', {
+        contrasena_nueva: ['Esa contraseña es muy fácil de adivinar. Usa una frase o combina palabras y números'],
+      })
+    }
+    tokensRecuperacion.delete(token) // de un solo uso
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   // ---------- Panel ----------
   http.get(`${API_BASE}/admin/categorias`, ({ request }) => {
     const u = usuarioDelToken(request)
@@ -93,7 +126,7 @@ export const handlers = [
   http.get(`${API_BASE}/admin/entidades`, ({ request }) => {
     const u = usuarioDelToken(request)
     if (!u) return errorApi(401, 'TOKEN_INVALIDO', 'Sesión no válida o vencida.')
-    if (!u.roles.includes('super_admin')) return errorApi(403, 'SIN_PERMISO', 'No tienes permiso para ver entidades.')
+    if (!esPersonal(u)) return errorApi(403, 'SIN_PERMISO', 'No tienes permiso para ver entidades.')
     return HttpResponse.json(paginar(ENTIDADES, new URL(request.url)))
   }),
 
@@ -111,8 +144,6 @@ export const handlers = [
     }
 
     let lista: PuntoReciclaje[] = PUNTOS
-    // El alcance sale del usuario del token, nunca de la URL.
-    if (u.roles.includes('admin_entidad')) lista = lista.filter((x) => x.entidad_administradora_id === u.entidad_administradora_id)
     if (estado) lista = lista.filter((x) => x.estado_operativo === estado)
     if (p.get('comuna')) lista = lista.filter((x) => x.comuna === p.get('comuna'))
     if (p.get('categoria_residuo_id')) {

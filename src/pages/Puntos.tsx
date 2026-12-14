@@ -4,8 +4,10 @@ import { useState } from 'react'
 import { useCambiarEstadoPunto, useCategorias, usePuntos } from '../api/consultas'
 import { ESTADOS_OPERATIVOS, type EstadoOperativo, type FiltrosPuntos, type PuntoReciclaje } from '../api/tipos'
 import { useAuth } from '../auth/AuthContext'
+import { esAdministrador } from '../services/auth'
 import { FormularioPunto } from '../components/FormularioPunto'
 import { ErrorApi } from '../services/api'
+import { Icono } from '../components/Icono'
 
 const POR_PAGINA = 10
 const ETIQUETA_ESTADO: Record<EstadoOperativo, string> = {
@@ -17,7 +19,6 @@ const ETIQUETA_ESTADO: Record<EstadoOperativo, string> = {
 const fecha = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' })
 
 // Roles que pueden crear y cambiar puntos (la API lo valida igual en cada escritura).
-const ROLES_EDICION = ['administrador', 'super_admin']
 
 type Mensaje = { texto: string; tipo: 'exito' | 'error' } | null
 
@@ -30,7 +31,7 @@ export function Puntos() {
   const categorias = useCategorias()
   const cambiarEstado = useCambiarEstadoPunto()
 
-  const puedeEditar = !!sesion?.roles.some((r) => ROLES_EDICION.includes(r))
+  const puedeEditar = !!sesion && esAdministrador(sesion.roles)
   const cambiar = (cambio: Partial<FiltrosPuntos>) => setFiltros((f) => ({ ...f, pagina: 1, ...cambio }))
   const total = puntos.data?.paginacion.total ?? 0
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA))
@@ -53,15 +54,15 @@ export function Puntos() {
     <>
       <div className="fila-titulo">
         <div>
-          <div className="eyebrow">Gestión de la red</div>
           <h1>Puntos de reciclaje</h1>
           <p className="subtitulo">
-            {sesion?.alcance === 'entidad' ? 'Puntos de tu entidad.' : 'Consulta y organiza los puntos de reciclaje.'}
+            Consulta y organiza los puntos de reciclaje.
           </p>
         </div>
         {puedeEditar && (
           <button className="boton" type="button" onClick={() => { setMensaje(null); setFormularioAbierto(true) }}>
-            + &nbsp;Agregar punto
+            <Icono nombre="mas" tamano={16} />
+            Agregar punto
           </button>
         )}
       </div>
