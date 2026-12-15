@@ -65,6 +65,11 @@ export interface CategoriaResiduo {
   categoria_residuo_id: number
   nombre: string
   codigo_color: string
+  codigo?: string
+  icono?: string | null
+  descripcion_categoria?: string | null
+  destino_reciclaje?: string | null
+  activo?: boolean
 }
 
 export interface EntidadAdministradora {
@@ -72,6 +77,7 @@ export interface EntidadAdministradora {
   nombre: string
   tipo_entidad: TipoEntidad
   activo: boolean
+  correo_contacto?: string | null
 }
 
 export interface PuntoReciclaje {
@@ -86,6 +92,8 @@ export interface PuntoReciclaje {
   entidad_nombre: string | null
   categorias: Pick<CategoriaResiduo, 'categoria_residuo_id' | 'nombre'>[]
   actualizado_en: string // ISO 8601 UTC
+  horario?: Record<string, unknown> | null
+  contacto?: string | null
 }
 
 export interface FiltrosPuntos extends ParametrosLista {

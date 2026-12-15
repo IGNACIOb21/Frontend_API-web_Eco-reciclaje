@@ -1,7 +1,7 @@
 // F4-13: dashboard de estadísticas. Cifras clave, reciclaje por categoría y periodo, puntos emitidos vs. canjeados,
 // reportes abiertos y beneficios más canjeados. Filtros por fecha y entidad; exportar a CSV.
 import { useMemo, useState } from 'react'
-import { useCategorias, useEntidades, useEstadistica } from '../api/consultas'
+import { useCategorias, useTodasLasEntidades, useEstadistica } from '../api/consultas'
 import type {
   Agrupacion, EstadisticasReportes, FilaBeneficio, FilaPuntos, FilaReciclajeCategoria, FiltrosEstadisticas, ResumenEstadisticas,
 } from '../api/tipos'
@@ -48,7 +48,7 @@ export function Estadisticas() {
   const [metrica, setMetrica] = useState<Metrica>('reciclajes')
   const [tablas, setTablas] = useState(false)
   const [errorCsv, setErrorCsv] = useState('')
-  const entidades = useEntidades(true)
+  const entidades = useTodasLasEntidades(true)
   const categorias = useCategorias()
 
   const resumen = useEstadistica<ResumenEstadisticas>('resumen', filtros)

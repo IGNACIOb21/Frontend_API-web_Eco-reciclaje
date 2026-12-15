@@ -17,6 +17,12 @@ import { RestablecerContrasena } from './pages/RestablecerContrasena'
 import { Resumen } from './pages/Resumen'
 import { Usuarios } from './pages/Usuarios'
 import { Verificar } from './pages/Verificar'
+import { Catalogos } from './pages/Catalogos'
+import { Componentes } from './pages/Componentes'
+import { Beneficios } from './pages/Beneficios'
+import { Reportes } from './pages/Reportes'
+import { Sugerencias } from './pages/Sugerencias'
+import { Comunidad } from './pages/Comunidad'
 
 // Pantallas ya construidas; el resto muestra "en construcción".
 const PANTALLAS: Record<string, React.ReactNode> = {
@@ -25,6 +31,13 @@ const PANTALLAS: Record<string, React.ReactNode> = {
   '/reglas': <Reglas />,
   '/depositos': <Depositos />,
   '/estadisticas': <Estadisticas />,
+  '/categorias': <Catalogos tipo="categorias" />,
+  '/entidades': <Catalogos tipo="entidades" />,
+  '/componentes': <Componentes />,
+  '/beneficios': <Beneficios />,
+  '/reportes': <Reportes />,
+  '/sugerencias': <Sugerencias />,
+  '/comunidad': <Comunidad />,
 }
 
 export default function App() {

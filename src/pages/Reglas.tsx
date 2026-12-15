@@ -2,7 +2,7 @@
 // Cambiar una regla solo afecta a los depósitos FUTUROS: si ya empezó, la API crea una versión nueva desde hoy.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  useCategorias, useEditarNivel, useEntidades, useGuardarRegla, useNiveles, useReglas, useVistaPrevia,
+  useCategorias, useEditarNivel, useTodasLasEntidades, useGuardarRegla, useNiveles, useReglas, useVistaPrevia,
 } from '../api/consultas'
 import type { FiltrosReglas, Nivel, Regla } from '../api/tipos'
 import { fechaCorta, hoyEnChile, mensajeDe, numero } from '../services/mensajes'
@@ -37,7 +37,7 @@ export function Reglas() {
   // Todas las reglas activas (para avisar traslapes en el formulario, aunque la tabla esté filtrada).
   const activas = useReglas({ pagina: 1, por_pagina: 100, activa: 'true' })
   const categorias = useCategorias()
-  const entidades = useEntidades(true)
+  const entidades = useTodasLasEntidades(true)
   const guardar = useGuardarRegla()
 
   const lista = useMemo(() => reglas.data?.datos ?? [], [reglas.data])
@@ -172,7 +172,7 @@ export function Reglas() {
 
 function VistaPreviaPuntos() {
   const categorias = useCategorias()
-  const entidades = useEntidades(true)
+  const entidades = useTodasLasEntidades(true)
   const [categoria, setCategoria] = useState<number | undefined>()
   const [entidad, setEntidad] = useState<number | undefined>()
   const [cantidad, setCantidad] = useState('1')
@@ -231,7 +231,7 @@ function FormularioRegla({ regla, reglasActivas, alCerrar, alGuardar }: {
 }) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const categorias = useCategorias()
-  const entidades = useEntidades(regla !== null)
+  const entidades = useTodasLasEntidades(regla !== null)
   const guardar = useGuardarRegla()
   const hoy = hoyEnChile()
   const [d, setD] = useState({ categoria: '', entidad: '', puntos: '', inicio: hoy, fin: '' })

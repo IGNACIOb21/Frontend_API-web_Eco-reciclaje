@@ -6,6 +6,9 @@ import { ESTADOS_OPERATIVOS, type EstadoOperativo, type FiltrosPuntos, type Punt
 import { useAuth } from '../auth/AuthContext'
 import { esAdministrador } from '../services/auth'
 import { FormularioPunto } from '../components/FormularioPunto'
+import { QrPunto } from '../components/QrPunto'
+import { EditarPunto } from '../components/EditarPunto'
+import { MapaPuntos } from '../components/MapaPuntos'
 import { ErrorApi } from '../services/api'
 import { Icono } from '../components/Icono'
 
@@ -27,6 +30,9 @@ export function Puntos() {
   const [filtros, setFiltros] = useState<FiltrosPuntos>({ pagina: 1, por_pagina: POR_PAGINA, orden: 'nombre' })
   const [formularioAbierto, setFormularioAbierto] = useState(false)
   const [mensaje, setMensaje] = useState<Mensaje>(null)
+  const [puntoQr, setPuntoQr] = useState<PuntoReciclaje | null>(null)
+  const [puntoEditando, setPuntoEditando] = useState<number | null>(null)
+  const [mostrarMapa, setMostrarMapa] = useState(false)
   const puntos = usePuntos(filtros)
   const categorias = useCategorias()
   const cambiarEstado = useCambiarEstadoPunto()
@@ -119,6 +125,11 @@ export function Puntos() {
             <option value="comuna">Comuna</option>
           </select>
         </div>
+        <button type="button" className="boton boton-secundario mapa-puntos-alternar"
+          aria-expanded={mostrarMapa} aria-controls="mapa-puntos"
+          onClick={() => setMostrarMapa((actual) => !actual)}>
+          {mostrarMapa ? 'Ocultar mapa' : 'Ver mapa de puntos'}
+        </button>
 
         {puntos.isError ? (
           <div className="alerta alerta-error" role="alert">{puntos.error.message}</div>
@@ -146,6 +157,10 @@ export function Puntos() {
                       <td>{fecha.format(new Date(p.actualizado_en))}</td>
                       {puedeEditar && (
                         <td>
+                          <button type="button" className="accion" onClick={() => setPuntoEditando(p.punto_reciclaje_id)}
+                            aria-label={`Editar ${p.nombre}`}>Editar</button>{' · '}
+                          <button type="button" className="accion" onClick={() => setPuntoQr(p)}
+                            aria-label={`Ver QR de ${p.nombre}`}>Ver QR</button>{' · '}
                           <button type="button" className="accion" disabled={cambiarEstado.isPending}
                             aria-label={`${activo ? 'Desactivar' : 'Reactivar'} ${p.nombre}`}
                             onClick={() => void alternarEstado(p)}>
@@ -167,6 +182,7 @@ export function Puntos() {
           <button disabled={(filtros.pagina ?? 1) >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina ?? 1) + 1 }))}>Siguiente</button>
         </div>
       </section>
+      {mostrarMapa && <div id="mapa-puntos"><MapaPuntos filtros={filtros} /></div>}
 
       <p className="pie">Rebin · Panel de administración</p>
 
@@ -179,6 +195,9 @@ export function Puntos() {
           setMensaje({ texto, tipo: 'exito' })
         }}
       />
+      {puntoQr && <QrPunto id={puntoQr.punto_reciclaje_id} nombre={puntoQr.nombre} alCerrar={() => setPuntoQr(null)} />}
+      {puntoEditando !== null && <EditarPunto id={puntoEditando} alCerrar={() => setPuntoEditando(null)}
+        alGuardar={() => { setPuntoEditando(null); setMensaje({ texto: 'Punto actualizado.', tipo: 'exito' }) }} />}
     </>
   )
 }
